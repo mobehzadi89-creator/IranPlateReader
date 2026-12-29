@@ -5,7 +5,7 @@ from tools.ctc_training_utils import minimum_ctc_timesteps, validate_ctc_alignme
 
 class CtcTrainingUtilsTests(unittest.TestCase):
     def test_repeated_adjacent_characters_need_extra_frame(self):
-        self.assertEqual(minimum_ctc_timesteps("122233"), 8)
+        self.assertEqual(minimum_ctc_timesteps("122233"), 9)
 
     def test_accepts_sufficient_width(self):
         self.assertEqual(validate_ctc_alignment("12ب34567", 48), 12)
