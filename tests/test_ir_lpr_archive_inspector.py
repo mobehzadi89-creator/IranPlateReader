@@ -14,13 +14,18 @@ class IRLPRArchiveInspectionTests(unittest.TestCase):
             with zipfile.ZipFile(archive, "w") as zf:
                 zf.writestr("train/123ABC.jpg", b"not-an-image")
                 zf.writestr("annotations/labels.json", json.dumps({
-                    "images": [{"file_name": "123ABC.jpg", "plate_text": "12ب34567"}]
+                    "images": [{"file_name": "123ABC.jpg", "plate_text": "12ب34567",
+                            "bbox": {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.4}}]
                 }))
             report = inspect_source(archive)
         self.assertEqual(report["file_count"], 2)
         self.assertIn(".jpg", report["extension_counts"])
         schema = report["annotation_schema_samples"][0]
         self.assertEqual(schema["keys"], ["images"])
+        self.assertEqual(
+            schema["nested_shape"]["images"]["item_shapes"][0]["bbox"],
+            {"height": "float", "width": "float", "x": "float", "y": "float"},
+        )
         self.assertEqual(schema["annotation_file_ordinal"], 1)
         self.assertEqual(report["annotation_file_count"], 1)
         self.assertEqual(report["schema_sample_limit"], 30)
