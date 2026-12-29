@@ -16,6 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 from tools.ctc_training_utils import validate_ctc_alignment
+from tools.ctc_image_augmentation import augment_plate_crop
 
 try:
     import torch
@@ -42,9 +43,10 @@ def normalize_text(value: str) -> str:
 
 
 class PlateCropDataset(Dataset):
-    def __init__(self, directory: Path, label_to_index: dict[str, int]):
+    def __init__(self, directory: Path, label_to_index: dict[str, int], augment: bool = False):
         self.items = []
         self.label_to_index = label_to_index
+        self.augment = augment
         for image_path in sorted(directory.glob("*.jpg")):
             label_path = image_path.with_suffix(".txt")
             if not label_path.is_file():
@@ -66,6 +68,8 @@ class PlateCropDataset(Dataset):
         path, label = self.items[index]
         with Image.open(path) as source:
             image = source.convert("RGB")
+            if self.augment:
+                image = augment_plate_crop(image)
             scale = HEIGHT / image.height
             width = max(8, min(MAX_WIDTH, int(round(image.width * scale))))
             image = image.resize((width, HEIGHT), Image.Resampling.BILINEAR)
