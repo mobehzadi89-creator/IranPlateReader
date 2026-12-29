@@ -88,6 +88,20 @@ Important distinction: the upstream `LICENSE` file is the GNU GPL version 3 text
 
 The current training pipeline in this repository is not directly compatible with an unknown upstream archive layout: `train_iranian_ctc.py` expects already-cropped JPG files paired with same-stem UTF-8 TXT transcriptions in `train/` and `validation/` folders. The existing crop exporter instead expects a JSONL manifest with normalized full-frame bounding boxes and complete `plate_text` values. Since the archive contents and label encoding have not been inspected, no importer should be written by guessing these fields.
 
+
+## Confirmed importer contract (checked 2026-12-29)
+
+The repository's current crop exporter does not read the upstream IR-LPR archive directly. It accepts a UTF-8 JSONL manifest with one object per image and these required fields:
+
+- `image`: relative image path under the dataset root (must not be absolute or contain `..`).
+- `bbox`: four normalized numeric values in `[x, y, width, height]` order; the box must stay inside the image bounds.
+- `plate_text`: non-empty complete plate transcription.
+- `split`: exactly `train`, `validation`, or `test`.
+
+The crop exporter writes JPG crops and matching UTF-8 TXT labels into split-specific folders. The CTC trainer then reads those JPG/TXT pairs and requires every label character to exist in its configured vocabulary. This confirms the target format only; it does not establish that the upstream IR-LPR archive uses these field names or encodings.
+
+**Import blocker:** the official Google Drive archive has not yet been downloaded or inspected in this environment. Therefore no upstream-to-manifest field mapping has been implemented. Do not generate a manifest by guessing, and do not train on unverified labels.
+
 ## Current status
 
 No external dataset archive has been downloaded or imported by this commit. No model has been trained from these sources. The next implementation step is to obtain one official IR-LPR archive privately, run the structural inspector, and then build a tested importer against the actual files and annotations. The inspector and its tests are committed; no archive has been downloaded by this workflow.
