@@ -46,6 +46,17 @@ Keep raw Iranian plate photos private and place the labeled images in a local da
 
 Run `python3 tools/validate_iranian_plate_dataset.py /path/to/annotations.jsonl --dataset-root /path/to/dataset`. This checks annotation structure and image paths only; it does not recognize plates or train a model.
 
+## Export plate crops for training
+After validating the manifest, install Pillow and export the annotated Iranian plate regions:
+
+```bash
+python3 -m pip install Pillow
+python3 tools/validate_iranian_plate_dataset.py /path/to/annotations.jsonl --dataset-root /path/to/dataset
+python3 tools/export_iranian_plate_crops.py /path/to/annotations.jsonl --dataset-root /path/to/dataset --output /path/to/plate-crops
+```
+
+The exporter preserves train/validation/test splits and writes a matching UTF-8 text label for each cropped plate. Inspect crops and labels manually before training. This is data preparation, not a trained OCR model.
+
 ## Build
 Open in Android Studio with JDK 17 and Android Gradle Plugin 8.6.1, sync Gradle, then run on a physical Android phone. GitHub Actions also runs unit tests and builds a debug APK on pushes and pull requests to `main`.
 
