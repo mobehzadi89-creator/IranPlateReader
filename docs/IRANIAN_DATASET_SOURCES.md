@@ -79,6 +79,15 @@ The sizes below were checked against the dataset owner's current README on 2026-
 
 Recommended next action: obtain the 187.3 MB plate-crop training archive first, plus its 25.9 MB validation archive. Keep the official test archive untouched for final evaluation. Do not start training until the archive has been inspected, label format and character encoding are confirmed, and dataset permissions have been reviewed.
 
+
+## Upstream repository and license check (2026-12-29)
+
+The public IR-LPR GitHub repository root was inspected. It contains the README, a GPL-3.0 `LICENSE` file, and three illustrative JPEGs (car image, plate image, and plate-plus-dummy-plate image), but no annotation examples, archive manifests, or importer code were present in that root listing. The README points to the actual dataset archives on Google Drive.
+
+Important distinction: the upstream `LICENSE` file is the GNU GPL version 3 text. Its presence does not, by itself, establish that every separately hosted image/archive is licensed for redistribution or commercial training. No separate dataset-specific license or permission statement was verified during this check. Treat dataset usage rights as unresolved until the authors confirm them.
+
+The current training pipeline in this repository is not directly compatible with an unknown upstream archive layout: `train_iranian_ctc.py` expects already-cropped JPG files paired with same-stem UTF-8 TXT transcriptions in `train/` and `validation/` folders. The existing crop exporter instead expects a JSONL manifest with normalized full-frame bounding boxes and complete `plate_text` values. Since the archive contents and label encoding have not been inspected, no importer should be written by guessing these fields.
+
 ## Current status
 
 No external dataset archive has been downloaded or imported by this commit. No model has been trained from these sources. The next implementation step is to obtain one official IR-LPR archive privately, run the structural inspector, and then build a tested importer against the actual files and annotations. The inspector and its tests are committed; no archive has been downloaded by this workflow.
