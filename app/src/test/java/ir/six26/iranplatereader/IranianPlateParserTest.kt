@@ -19,6 +19,30 @@ class IranianPlateParserTest {
     }
 
     @Test
+    fun normalizesArabicKafAndYeh() {
+        assertEquals(
+            listOf("12 ک 345 67"),
+            IranianPlateParser.findCandidates("۱۲ ك ۳۴۵ ۶۷")
+        )
+    }
+
+    @Test
+    fun acceptsCommonSeparatorsBetweenPlateGroups() {
+        assertEquals(
+            listOf("12 ب 345 67"),
+            IranianPlateParser.findCandidates("۱۲-ب-۳۴۵-۶۷")
+        )
+    }
+
+    @Test
+    fun doesNotMergeSeparatedDigitGroups() {
+        assertEquals(
+            emptyList<String>(),
+            IranianPlateParser.findCandidates("12 345 67")
+        )
+    }
+
+    @Test
     fun stabilizesOnlyAfterRepeatedFrames() {
         val stabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
         val plate = "12 ب 345 67"
