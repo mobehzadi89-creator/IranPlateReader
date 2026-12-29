@@ -88,3 +88,19 @@ rejects unsupported characters, and writes a deterministic vocabulary with
 the CTC blank token at index 0. Keep this exact JSON with the trained model;
 the runtime must not independently rebuild or reorder its labels. This step
 creates vocabulary metadata only and does not train a model.
+
+## Evaluate OCR predictions
+
+When a model produces predictions for held-out annotated crops, save one JSON
+object per line with `split`, `plate_type`, `plate_text`, and `prediction`.
+Then calculate character error rate (CER) and exact full-plate accuracy:
+
+```bash
+python3 tools/evaluate_iranian_ocr.py predictions.jsonl --output evaluation-report.json
+```
+
+The report separates validation and test metrics, and also groups results by
+Iranian plate category. Normalize-only differences such as Persian versus
+Arabic digits do not count as OCR errors. Use the held-out test split only for
+final reporting; do not tune the model against test results. This tool evaluates
+provided text predictions and does not run OCR.
