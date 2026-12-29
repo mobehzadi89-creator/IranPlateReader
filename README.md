@@ -73,3 +73,18 @@ Open in Android Studio with JDK 17 and Android Gradle Plugin 8.6.1, sync Gradle,
 
 ## Accuracy note
 This is an early prototype, not a complete or validated Iranian ANPR solution. No accuracy or real-time performance claim is made until it has been tested on representative Iranian plate footage and the target device.
+
+## Build a stable CTC vocabulary
+
+After exporting and manually reviewing the plate crop labels, create the
+ordered vocabulary metadata used by training and Android inference:
+
+```bash
+python3 tools/build_ctc_vocabulary.py /path/to/plate-crops --output /path/to/ctc-vocabulary.json
+```
+
+The builder normalizes Persian/Arabic digit variants and Arabic kaf/yeh,
+rejects unsupported characters, and writes a deterministic vocabulary with
+the CTC blank token at index 0. Keep this exact JSON with the trained model;
+the runtime must not independently rebuild or reorder its labels. This step
+creates vocabulary metadata only and does not train a model.
