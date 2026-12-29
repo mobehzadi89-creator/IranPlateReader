@@ -43,9 +43,9 @@ def validate_record(record: object, line_number: int, root: Path) -> list[str]:
         elif not (root / image_path).is_file():
             errors.append(f"{prefix}: image file not found: {image_value}")
 
-    if record["split"] not in SPLITS:
+    if not isinstance(record["split"], str) or record["split"] not in SPLITS:
         errors.append(f"{prefix}: split must be one of {sorted(SPLITS)}")
-    if record["plate_type"] not in PLATE_TYPES:
+    if not isinstance(record["plate_type"], str) or record["plate_type"] not in PLATE_TYPES:
         errors.append(f"{prefix}: unsupported Iranian plate_type: {record['plate_type']!r}")
 
     bbox = record["bbox"]
