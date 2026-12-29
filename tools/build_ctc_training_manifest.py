@@ -67,6 +67,13 @@ def build_records(crop_root: Path, labels: list[str]) -> list[dict]:
         raise ValueError("\n".join(errors))
     if not records:
         raise ValueError("no labeled JPG crops found")
+    split_counts = Counter(record["split"] for record in records)
+    missing_required = [split for split in ("train", "validation") if split_counts[split] == 0]
+    if missing_required:
+        raise ValueError(
+            "training manifest requires non-empty train and validation splits; "
+            f"missing: {', '.join(missing_required)}"
+        )
     return records
 
 
