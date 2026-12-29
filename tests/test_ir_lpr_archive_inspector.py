@@ -21,6 +21,9 @@ class IRLPRArchiveInspectionTests(unittest.TestCase):
         self.assertIn(".jpg", report["extension_counts"])
         schema = report["annotation_schema_samples"][0]
         self.assertEqual(schema["keys"], ["images"])
+        self.assertEqual(schema["annotation_file_ordinal"], 1)
+        self.assertEqual(report["annotation_file_count"], 1)
+        self.assertEqual(report["schema_sample_limit"], 30)
         self.assertNotIn("123ABC", json.dumps(report))
         self.assertNotIn("12ب34567", json.dumps(report))
 
