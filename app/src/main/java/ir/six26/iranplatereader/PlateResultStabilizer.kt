@@ -1,14 +1,15 @@
 package ir.six26.iranplatereader
 
 /**
- * Suppresses one-frame OCR mistakes by requiring the same candidate in
- * several recent camera frames. This does not prove that a plate is genuine.
+ * Suppresses one-frame OCR mistakes by requiring a candidate to recur across
+ * several recent analyzed frames. Multiple candidates per frame are retained.
+ * This does not prove that a plate is genuine.
  */
 class PlateResultStabilizer(
     private val windowSize: Int = 5,
     private val requiredMatches: Int = 3
 ) {
-    private val recentFrames = mutableListOf<String?>()
+    private val recentFrames = mutableListOf<Set<String>>()
 
     init {
         require(windowSize > 0) { "windowSize must be positive" }
@@ -19,13 +20,22 @@ class PlateResultStabilizer(
 
     @Synchronized
     fun addFrame(candidates: List<String>): String? {
-        val candidate = candidates.firstOrNull()
-        recentFrames.add(candidate)
+        val frameCandidates = candidates
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+        recentFrames.add(frameCandidates)
         if (recentFrames.size > windowSize) recentFrames.removeAt(0)
 
-        if (candidate == null) return null
-        val matches = recentFrames.count { it == candidate }
-        return candidate.takeIf { matches >= requiredMatches }
+        return frameCandidates
+            .asSequence()
+            .map { candidate ->
+                candidate to recentFrames.count { candidate in it }
+            }
+            .filter { (_, matches) -> matches >= requiredMatches }
+            .maxByOrNull { (_, matches) -> matches }
+            ?.first
     }
 
     @Synchronized
