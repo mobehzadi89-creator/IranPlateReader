@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         cameraExecutor.shutdown()
-        if (::recognizer.isInitialized) recognizer.close()
+        recognizer.close()
     }
 }
 
