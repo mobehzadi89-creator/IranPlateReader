@@ -25,6 +25,7 @@ class IranianPlateParserTest {
 
         assertNull(stabilizer.addFrame(listOf(plate)))
         assertNull(stabilizer.addFrame(emptyList()))
+        assertNull(stabilizer.addFrame(listOf(plate)))
         assertEquals(plate, stabilizer.addFrame(listOf(plate)))
     }
 
