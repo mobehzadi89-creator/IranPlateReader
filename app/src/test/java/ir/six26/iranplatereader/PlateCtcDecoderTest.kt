@@ -33,6 +33,20 @@ class PlateCtcDecoderTest {
     }
 
     @Test
+    fun rejectsDuplicateLabels() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PlateCtcDecoder.decode(arrayOf(floatArrayOf(0f, 1f)), listOf("<blank>", "1", "1"), 0)
+        }
+    }
+
+    @Test
+    fun rejectsMultiCharacterNonBlankLabels() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PlateCtcDecoder.decode(arrayOf(floatArrayOf(0f, 1f)), listOf("<blank>", "12"), 0)
+        }
+    }
+
+    @Test
     fun rejectsNonFiniteScores() {
         val invalid = row(1)
         invalid[2] = Float.NaN
