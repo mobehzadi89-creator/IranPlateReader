@@ -1,14 +1,15 @@
 package ir.six26.iranplatereader
 
 /**
- * Extracts the common Iranian private-vehicle plate pattern from OCR text.
- * Expected order: two digits, one Persian letter, three digits, two digits.
+ * Formatting filter for the common Iranian private-vehicle layout:
+ * two digits, one Persian letter, three digits, two digits.
  *
- * This is a formatting filter, not a plate detector or a guarantee of validity.
+ * This does not detect a plate in an image and does not validate all Iranian
+ * plate categories. It only normalizes OCR text and extracts matching patterns.
  */
 object IranianPlateParser {
     private val platePattern = Regex(
-        "(?<![0-9۰-۹٠-٩])([0-9۰-۹٠-٩]{2})\\s*([اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی])\\s*([0-9۰-۹٠-٩]{3})\\s*([0-9۰-۹٠-٩]{2})(?![0-9۰-۹٠-٩])"
+        "(?<![0-9])([0-9]{2})\\s*([اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی])\\s*([0-9]{3})\\s*([0-9]{2})(?![0-9])"
     )
 
     private val digitMap = mapOf(
@@ -18,10 +19,28 @@ object IranianPlateParser {
         '٥' to '5', '٦' to '6', '٧' to '7', '٨' to '8', '٩' to '9'
     )
 
-    fun findCandidates(ocrText: String): List<String> {
-        val normalized = buildString {
-            ocrText.forEach { append(digitMap[it] ?: it) }
+    /**
+     * Canonicalizes Arabic/Persian character variants and common OCR separators.
+     * Punctuation is converted to spaces rather than deleted, preventing two
+     * neighboring digit groups from accidentally merging.
+     */
+    fun normalizePlateText(input: String): String = buildString {
+        input.forEach { original ->
+            val mapped = when (original) {
+                'ك' -> 'ک'
+                'ي', 'ى' -> 'ی'
+                '٫', '٬' -> ' '
+                else -> digitMap[original] ?: original
+            }
+            when {
+                mapped.isLetterOrDigit() -> append(mapped)
+                mapped.isWhitespace() || mapped in "-–—|_./" -> append(' ')
+            }
         }
+    }.replace(Regex("\\s+"), " ").trim()
+
+    fun findCandidates(ocrText: String): List<String> {
+        val normalized = normalizePlateText(ocrText)
         return platePattern.findAll(normalized)
             .map { match ->
                 "${match.groupValues[1]} ${match.groupValues[2]} ${match.groupValues[3]} ${match.groupValues[4]}"
