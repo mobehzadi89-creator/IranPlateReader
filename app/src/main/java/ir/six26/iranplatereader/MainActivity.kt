@@ -1,0 +1,114 @@
+package ir.six26.iranplatereader
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.util.Size
+import android.view.Gravity
+import android.widget.TextView
+import android.widget.FrameLayout
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var previewView: PreviewView
+    private lateinit var resultView: TextView
+    private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private val processing = AtomicBoolean(false)
+    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startCamera() else resultView.text = "برای خواندن پلاک، دسترسی دوربین لازم است."
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = FrameLayout(this)
+        previewView = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        resultView = TextView(this).apply {
+            text = "در حال آماده‌سازی دوربین…"
+            textSize = 20f
+            setTextColor(android.graphics.Color.WHITE)
+            setBackgroundColor(0xB9000000.toInt())
+            gravity = Gravity.CENTER
+            setPadding(20, 24, 20, 24)
+        }
+        root.addView(previewView, FrameLayout.LayoutParams(-1, -1))
+        root.addView(resultView, FrameLayout.LayoutParams(-1, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        setContentView(root)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
+        else permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    private fun startCamera() {
+        val providerFuture = ProcessCameraProvider.getInstance(this)
+        providerFuture.addListener({
+            val provider = providerFuture.get()
+            val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            val analysis = ImageAnalysis.Builder()
+                .setTargetResolution(Size(1280, 720))
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            analysis.setAnalyzer(cameraExecutor) { proxy ->
+                val mediaImage = proxy.image
+                if (mediaImage == null || !processing.compareAndSet(false, true)) {
+                    proxy.close()
+                    return@setAnalyzer
+                }
+                val input = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
+                recognizer.process(input)
+                    .addOnSuccessListener { result ->
+                        val normalized = PlateTextNormalizer.normalize(result.text)
+                        if (normalized.isNotBlank()) runOnUiThread {
+                            resultView.text = "متن شناسایی‌شده:\n$normalized\n\nنسخه آزمایشی؛ تشخیص اختصاصی پلاک در مرحله بعد اضافه می‌شود."
+                        }
+                    }
+                    .addOnFailureListener { }
+                    .addOnCompleteListener {
+                        processing.set(false)
+                        proxy.close()
+                    }
+            }
+            try {
+                provider.unbindAll()
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                resultView.text = "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
+            } catch (e: Exception) {
+                resultView.text = "خطا در راه‌اندازی دوربین: ${e.localizedMessage}"
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        cameraExecutor.shutdown()
+        if (::recognizer.isInitialized) recognizer.close()
+    }
+}
+
+object PlateTextNormalizer {
+    private val digits = mapOf(
+        '۰' to '0', '۱' to '1', '۲' to '2', '۳' to '3', '۴' to '4',
+        '۵' to '5', '۶' to '6', '۷' to '7', '۸' to '8', '۹' to '9',
+        '٠' to '0', '١' to '1', '٢' to '2', '٣' to '3', '٤' to '4',
+        '٥' to '5', '٦' to '6', '٧' to '7', '٨' to '8', '٩' to '9'
+    )
+    fun normalize(input: String): String = buildString {
+        input.forEach { ch ->
+            val c = digits[ch] ?: ch
+            if (c.isLetterOrDigit() || c.isWhitespace()) append(c)
+        }
+    }.replace(Regex("[ \\t]+"), " ").trim()
+}
