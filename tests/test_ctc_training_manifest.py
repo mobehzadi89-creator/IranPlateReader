@@ -24,7 +24,7 @@ class CtcTrainingManifestTests(unittest.TestCase):
         records = build_records(self.root, self.labels)
         self.assertEqual(len(records), 3)
         self.assertEqual(records[0]["label"], "12ب34567")
-        self.assertEqual(records[0]["label_indices"], [2, 3, 12, 4, 5, 6, 8, 9])
+        self.assertEqual(records[0]["label_indices"], [2, 3, 11, 4, 5, 6, 7, 8])
 
     def test_rejects_character_missing_from_vocabulary(self):
         (self.root / "train" / "sample.txt").write_text("12پ34567", encoding="utf-8")
