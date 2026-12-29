@@ -16,8 +16,8 @@ object IranianPlateCtcAdapter {
         return PlateRecognitionResult(
             normalizedText = normalized,
             candidates = IranianPlateParser.findCandidates(normalized),
-            engineName = "Iranian CTC model adapter (model not bundled)",
-            supportsPersianLetters = true
+            engineName = "CTC output decoder (inference model not bundled)",
+            supportsPersianLetters = labels.any { token -> token.any { it in '\u0600'..'\u06FF' } }
         )
     }
 }
