@@ -21,7 +21,16 @@ class IranianPlateCtcAdapterTest {
 
         assertEquals("12 ب 345 67", result.candidates.single())
         assertTrue(result.supportsPersianLetters)
-        assertTrue(result.engineName.contains("model not bundled"))
+        assertTrue(result.engineName.contains("inference model not bundled"))
+    }
+
+    @Test
+    fun doesNotClaimPersianSupportForDigitOnlyVocabulary() {
+        val digitLabels = listOf("<blank>", "1", "2")
+        val result = IranianPlateCtcAdapter.recognize(
+            arrayOf(floatArrayOf(0f, 1f, 0f)), digitLabels, 0
+        )
+        assertTrue(!result.supportsPersianLetters)
     }
 
     @Test
