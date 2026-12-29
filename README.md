@@ -104,3 +104,17 @@ Iranian plate category. Normalize-only differences such as Persian versus
 Arabic digits do not count as OCR errors. Use the held-out test split only for
 final reporting; do not tune the model against test results. This tool evaluates
 provided text predictions and does not run OCR.
+
+## Inspect dataset balance before training
+
+Review sample counts by split and Iranian plate category, plus character
+coverage in each split:
+
+```bash
+python3 tools/report_iranian_dataset.py annotations.jsonl --output dataset-report.json
+```
+
+Use the report to spot missing character classes or categories before training.
+A character absent from a split cannot be meaningfully evaluated there. The
+tool reports manifest statistics only; it does not infer labels or balance
+the dataset automatically.
