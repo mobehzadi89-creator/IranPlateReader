@@ -26,6 +26,11 @@ class CtcTrainingManifestTests(unittest.TestCase):
         self.assertEqual(records[0]["label"], "12ب34567")
         self.assertEqual(records[0]["label_indices"], [2, 3, 11, 4, 5, 6, 7, 8])
 
+    def test_requires_non_empty_train_and_validation_splits(self):
+        (self.root / "validation" / "sample.txt").unlink()
+        with self.assertRaisesRegex(ValueError, "missing: validation"):
+            build_records(self.root, self.labels)
+
     def test_rejects_character_missing_from_vocabulary(self):
         (self.root / "train" / "sample.txt").write_text("12پ34567", encoding="utf-8")
         with self.assertRaises(ValueError):
