@@ -5,11 +5,15 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Size
 import android.view.Gravity
+import android.view.MotionEvent
 import android.widget.TextView
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -19,11 +23,13 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var resultView: TextView
+    private var camera: Camera? = null
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val processing = AtomicBoolean(false)
     private val plateStabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
@@ -45,6 +51,12 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(0xB9000000.toInt())
             gravity = Gravity.CENTER
             setPadding(20, 24, 20, 24)
+        }
+        previewView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                focusAt(event.x, event.y)
+                true
+            } else true
         }
         root.addView(previewView, FrameLayout.LayoutParams(-1, -1))
         root.addView(resultView, FrameLayout.LayoutParams(-1, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
@@ -94,12 +106,24 @@ class MainActivity : AppCompatActivity() {
             }
             try {
                 provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
                 resultView.text = "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
             } catch (e: Exception) {
                 resultView.text = "خطا در راه‌اندازی دوربین: ${e.localizedMessage}"
             }
         }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun focusAt(x: Float, y: Float) {
+        val factory = SurfaceOrientedMeteringPointFactory(
+            previewView.width.toFloat(),
+            previewView.height.toFloat()
+        )
+        val point = factory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(point)
+            .setAutoCancelDuration(3, TimeUnit.SECONDS)
+            .build()
+        camera?.cameraControl?.startFocusAndMetering(action)
     }
 
     override fun onDestroy() {
