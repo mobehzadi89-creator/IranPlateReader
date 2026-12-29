@@ -7,7 +7,8 @@ Android prototype for live Iranian vehicle-plate reading.
 - On-device ML Kit Latin text-recognition baseline, now isolated behind a replaceable `IranianPlateRecognizer` interface.
 - Recognition results explicitly report the engine name and whether Persian letters are supported; the app labels the current baseline as experimental instead of implying full plate recognition.
 - Unit tests cover the recognizer adapter and verify that Latin-only OCR does not invent Persian plate candidates.
-- Persian/Arabic digit normalization.
+- Persian/Arabic digit normalization plus Arabic-to-Persian kaf/yeh normalization and common OCR separator handling before parsing.
+- Parser unit tests for Arabic letter variants, separators, and prevention of accidental digit-group merging.
 - Initial common Iranian private-vehicle plate-format parser.
 - Multi-frame result stabilization (candidate must recur in 3 of the latest 5 analyzed frames; multiple candidates per frame are retained).
 - Tap-to-focus camera control for focusing on a plate area.
