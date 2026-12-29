@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from collections import defaultdict
 from pathlib import Path
 
@@ -36,7 +37,9 @@ def main() -> int:
     parser.add_argument("--seed", default="iran-plate-v1")
     args = parser.parse_args()
 
-    if args.train <= 0 or args.validation <= 0 or args.train + args.validation >= 1:
+    if (not math.isfinite(args.train) or not math.isfinite(args.validation)
+            or args.train <= 0 or args.validation <= 0
+            or args.train + args.validation >= 1):
         parser.error("--train and --validation must be positive and sum to less than 1")
     if not args.input.is_file():
         parser.error(f"input manifest not found: {args.input}")
