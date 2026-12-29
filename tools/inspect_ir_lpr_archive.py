@@ -21,6 +21,26 @@ MAX_UNCOMPRESSED_BYTES = 20 * 1024**3
 TEXT_SUFFIXES = {".json", ".jsonl", ".csv", ".xml", ".txt", ".yaml", ".yml"}
 
 
+def _describe_json_shape(value: Any, depth: int = 0) -> Any:
+    """Describe nested JSON field names and types without exposing field values."""
+    if depth >= 4:
+        return type(value).__name__
+    if isinstance(value, dict):
+        return {
+            str(key): _describe_json_shape(child, depth + 1)
+            for key, child in sorted(value.items(), key=lambda item: str(item[0]))[:80]
+        }
+    if isinstance(value, list):
+        return {
+            "type": "list",
+            "item_shapes": [
+                _describe_json_shape(child, depth + 1) for child in value[:3]
+            ],
+            "item_count_sampled": min(len(value), 3),
+        }
+    return type(value).__name__
+
+
 def _schema_for_text(name: str, data: bytes) -> dict[str, Any]:
     suffix = Path(name).suffix.lower()
     result: dict[str, Any] = {"format": suffix.lstrip(".") or "unknown"}
@@ -34,10 +54,12 @@ def _schema_for_text(name: str, data: bytes) -> dict[str, Any]:
                 result["value_types"] = {
                     str(k): type(v).__name__ for k, v in list(obj.items())[:80]
                 }
+                result["nested_shape"] = _describe_json_shape(obj)
             elif isinstance(obj, list) and obj:
                 result["first_item_type"] = type(obj[0]).__name__
                 if isinstance(obj[0], dict):
                     result["item_keys"] = sorted(str(k) for k in obj[0].keys())[:80]
+                result["nested_shape"] = _describe_json_shape(obj[0])
         except (json.JSONDecodeError, UnicodeDecodeError):
             result["parseable"] = False
     elif suffix == ".jsonl":
@@ -47,6 +69,7 @@ def _schema_for_text(name: str, data: bytes) -> dict[str, Any]:
             result["record_type"] = type(obj).__name__
             if isinstance(obj, dict):
                 result["record_keys"] = sorted(str(k) for k in obj.keys())[:80]
+            result["nested_shape"] = _describe_json_shape(obj)
         except json.JSONDecodeError:
             result["parseable"] = False
     elif suffix == ".csv":
