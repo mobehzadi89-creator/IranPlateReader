@@ -125,7 +125,11 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
-                    .addOnFailureListener { }
+                    .addOnFailureListener { error ->
+                        runOnUiThread {
+                            resultView.text = "خطا در خواندن تصویر: ${error.localizedMessage ?: "خطای ناشناخته"}"
+                        }
+                    }
                     .addOnCompleteListener {
                         processing.set(false)
                         proxy.close()
