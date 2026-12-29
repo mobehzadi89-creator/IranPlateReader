@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private val processing = AtomicBoolean(false)
     private val plateStabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val plateRecognizer: IranianPlateRecognizer = LatinOcrBaselineRecognizer()
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -108,17 +109,18 @@ class MainActivity : AppCompatActivity() {
                 val input = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
                 recognizer.process(input)
                     .addOnSuccessListener { result ->
-                        val normalized = PlateTextNormalizer.normalize(result.text)
-                        val plates = IranianPlateParser.findCandidates(result.text)
+                        val recognition = plateRecognizer.analyzeOcrText(result.text)
+                        val normalized = recognition.normalizedText
+                        val plates = recognition.candidates
                         val stablePlate = plateStabilizer.addFrame(plates)
                         runOnUiThread {
                             resultView.text = when {
                                 stablePlate != null ->
-                                    "پلاک تأییدشده در چند فریم:\n$stablePlate\n\nبرای ثبت قطعی، تصویر را بررسی کنید."
+                                    "پلاک احتمالی در چند فریم تکرار شد:\n$stablePlate\n\nموتور فعلی آزمایشی است و حروف فارسی را مستقیماً تشخیص نمی‌دهد؛ نتیجه را دستی بررسی کنید."
                                 plates.isNotEmpty() ->
                                     "پلاک احتمالی دیده شد؛ در حال بررسی چند فریم…"
                                 normalized.isNotBlank() ->
-                                    "متن دوربین:\n$normalized\n\nالگوی کامل پلاک پیدا نشد."
+                                    "متن خام دوربین (OCR لاتین):\n$normalized\n\nموتور فعلی حروف فارسی پلاک را پشتیبانی نمی‌کند."
                                 else -> "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
                             }
                         }
