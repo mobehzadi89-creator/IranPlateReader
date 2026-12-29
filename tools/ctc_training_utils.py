@@ -24,3 +24,14 @@ def validate_ctc_alignment(label: str, resized_width: int, downsample_factor: in
             f"{time_steps} time steps available, {required} required"
         )
     return time_steps
+
+def validate_ctc_vocabulary(labels: list[str]) -> None:
+    """Reject malformed CTC labels before training starts."""
+    if not isinstance(labels, list) or not labels or labels[0] != "<blank>":
+        raise ValueError("CTC vocabulary must be a list with <blank> at index 0")
+    if any(not isinstance(label, str) for label in labels):
+        raise ValueError("Every CTC vocabulary entry must be a string")
+    if len(labels) != len(set(labels)):
+        raise ValueError("CTC vocabulary entries must be unique")
+    if any(len(label) != 1 for label in labels[1:]):
+        raise ValueError("Every non-blank CTC label must be exactly one Unicode code point")
