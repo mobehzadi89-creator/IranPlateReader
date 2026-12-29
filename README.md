@@ -57,6 +57,17 @@ python3 tools/export_iranian_plate_crops.py /path/to/annotations.jsonl --dataset
 
 The exporter preserves train/validation/test splits and writes a matching UTF-8 text label for each cropped plate. Inspect crops and labels manually before training. This is data preparation, not a trained OCR model.
 
+## Split by vehicle before training
+To prevent near-identical frames of the same car leaking into both training and evaluation, prepare a source JSONL in which every image has a stable pseudonymous `vehicle_group_id`. Never use the actual plate number as the group ID. Generate the split manifest with:
+
+```bash
+python3 tools/split_iranian_plate_dataset.py source.jsonl annotations.jsonl --train 0.8 --validation 0.1 --seed iran-plate-v1
+python3 tools/validate_iranian_plate_dataset.py annotations.jsonl --dataset-root /path/to/dataset
+python3 tools/export_iranian_plate_crops.py annotations.jsonl --dataset-root /path/to/dataset --output plate-crops
+```
+
+All images assigned to one vehicle group receive the same split. The split is deterministic for a fixed seed. Small datasets may not populate every split; add more distinct vehicles rather than splitting frames from one vehicle across sets.
+
 ## Build
 Open in Android Studio with JDK 17 and Android Gradle Plugin 8.6.1, sync Gradle, then run on a physical Android phone. GitHub Actions also runs unit tests and builds a debug APK on pushes and pull requests to `main`.
 
