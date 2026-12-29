@@ -7,6 +7,7 @@ import android.util.Size
 import android.view.Gravity
 import android.view.MotionEvent
 import android.widget.TextView
+import android.widget.Button
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -30,6 +31,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var resultView: TextView
     private var camera: Camera? = null
+    private lateinit var torchButton: Button
+    private var torchEnabled = false
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val processing = AtomicBoolean(false)
     private val plateStabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
@@ -60,6 +63,28 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(previewView, FrameLayout.LayoutParams(-1, -1))
         root.addView(resultView, FrameLayout.LayoutParams(-1, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        torchButton = Button(this).apply {
+            text = "چراغ خاموش"
+            isEnabled = false
+            setOnClickListener {
+                val activeCamera = camera ?: return@setOnClickListener
+                if (!activeCamera.cameraInfo.hasFlashUnit()) {
+                    resultView.text = "این دوربین چراغ فلاش ندارد."
+                    return@setOnClickListener
+                }
+                torchEnabled = !torchEnabled
+                activeCamera.cameraControl.enableTorch(torchEnabled)
+                text = if (torchEnabled) "چراغ روشن" else "چراغ خاموش"
+            }
+        }
+        root.addView(
+            torchButton,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.END
+            )
+        )
         setContentView(root)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -107,6 +132,9 @@ class MainActivity : AppCompatActivity() {
             try {
                 provider.unbindAll()
                 camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                torchEnabled = false
+                torchButton.isEnabled = camera?.cameraInfo?.hasFlashUnit() == true
+                torchButton.text = if (torchButton.isEnabled) "چراغ خاموش" else "بدون فلاش"
                 resultView.text = "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
             } catch (e: Exception) {
                 resultView.text = "خطا در راه‌اندازی دوربین: ${e.localizedMessage}"
@@ -128,6 +156,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        camera?.cameraControl?.enableTorch(false)
         cameraExecutor.shutdown()
         recognizer.close()
     }
