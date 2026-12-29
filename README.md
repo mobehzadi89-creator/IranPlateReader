@@ -181,3 +181,5 @@ Iranian plate categories. Bounding boxes are converted from normalized
 `[x,y,width,height]` to YOLO `class center_x center_y width height` format.
 This step only prepares detector data; it does not train a detector or add
 plate detection to the Android camera pipeline.
+
+The CTC trainer also checks that every resized crop provides enough output time steps for its label (including extra frames required by adjacent repeated characters). Crops that cannot satisfy the CTC alignment constraint are rejected with a clear error instead of silently contributing a zeroed loss.
