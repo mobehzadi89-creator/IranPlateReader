@@ -135,3 +135,30 @@ normalized text, and character indices. It fails if a crop is missing its
 matching JPG or if a label contains a character absent from the vocabulary.
 This prepares inputs for a future trainer; it does not train or export model
 weights.
+
+
+## Train the first Iranian plate crop OCR baseline
+
+The repository now includes a PyTorch CNN-BiLSTM-CTC training script for the
+reviewed plate crops. It trains a recognizer on already-cropped plate images;
+it does **not** locate plates in full camera frames, export TFLite, or enable
+the model in Android.
+
+Install the optional training dependencies in a Python environment with a
+supported PyTorch build:
+
+```bash
+python3 -m pip install torch Pillow
+python3 tools/train_iranian_ctc.py plate-crops \
+  --vocabulary ctc-vocabulary.json \
+  --output checkpoints/iranian-plate-ctc.pt \
+  --epochs 30 --batch-size 16
+```
+
+The crop directory must contain `train/` and `validation/` subdirectories
+with matching JPG/TXT pairs. A `test/` directory is evaluated once after
+training and is never used for selecting checkpoints. The best checkpoint is
+selected by validation CER and stores the exact vocabulary ordering and
+preprocessing dimensions. Review the crop labels and dataset split before
+training. Small or unrepresentative datasets can produce a model that does not
+generalize; no accuracy claim is made by this script.
