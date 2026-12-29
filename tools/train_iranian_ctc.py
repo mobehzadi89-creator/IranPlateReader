@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from tools.ctc_training_utils import validate_ctc_alignment
+from tools.ctc_training_utils import validate_ctc_alignment, validate_ctc_vocabulary
 from tools.ctc_image_augmentation import augment_plate_crop
 
 try:
@@ -192,8 +192,10 @@ def main():
 
     vocabulary = json.loads(args.vocabulary.read_text(encoding="utf-8"))
     labels = vocabulary.get("labels")
-    if not isinstance(labels, list) or not labels or labels[0] != "<blank>" or len(labels) != len(set(labels)):
-        parser.error("Vocabulary must contain unique labels with <blank> at index 0")
+    try:
+        validate_ctc_vocabulary(labels)
+    except ValueError as exc:
+        parser.error(str(exc))
     label_to_index = {label: index for index, label in enumerate(labels) if index > 0}
     train_data = PlateCropDataset(args.crops / "train", label_to_index, augment=True)
     validation_data = PlateCropDataset(args.crops / "validation", label_to_index)
