@@ -9,6 +9,7 @@ Android prototype for live Iranian vehicle-plate reading.
 - Initial common Iranian private-vehicle plate-format parser.
 - Multi-frame result stabilization (candidate must recur in 3 of the latest 5 analyzed frames; multiple candidates per frame are retained).
 - Tap-to-focus camera control for focusing on a plate area.
+- Optional torch/flashlight toggle when the device camera supports flash.
 - Latest-frame-only analysis to avoid a growing frame queue on mid-range phones.
 - GitHub Actions workflow for unit tests and debug APK builds.
 
