@@ -74,16 +74,25 @@ def inspect_paths(paths: list[tuple[str, bytes | None]]) -> dict[str, Any]:
     if len(paths) > MAX_FILES:
         raise ValueError(f"Too many files to inspect (limit {MAX_FILES})")
     extensions = Counter(Path(name).suffix.lower() or "[no extension]" for name, _ in paths)
+    annotation_files = [
+        (name, data) for name, data in paths
+        if data is not None and Path(name).suffix.lower() in TEXT_SUFFIXES
+    ]
     schemas = []
-    for name, data in paths:
-        if data is not None and Path(name).suffix.lower() in TEXT_SUFFIXES:
-            schemas.append(_schema_for_text(name, data))
-            if len(schemas) >= 30:
-                break
+    for ordinal, (name, data) in enumerate(annotation_files[:30], start=1):
+        schema = _schema_for_text(name, data)
+        # Keep a stable way to correlate a schema sample with the local archive
+        # without exposing potentially identifying filenames or plate strings.
+        schema["annotation_file_ordinal"] = ordinal
+        schemas.append(schema)
     return {
         "file_count": len(paths),
         "extension_counts": dict(sorted(extensions.items())),
+        "annotation_file_count": sum(
+            1 for name, _ in paths if Path(name).suffix.lower() in TEXT_SUFFIXES
+        ),
         "annotation_schema_samples": schemas,
+        "schema_sample_limit": 30,
         "privacy_note": "File names, plate strings, and annotation values are intentionally omitted.",
     }
 
