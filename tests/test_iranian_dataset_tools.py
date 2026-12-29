@@ -10,6 +10,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATOR = ROOT / "tools" / "validate_iranian_plate_dataset.py"
 EXPORTER = ROOT / "tools" / "export_iranian_plate_crops.py"
+SPLITTER = ROOT / "tools" / "split_iranian_plate_dataset.py"
 
 
 class IranianDatasetToolsTest(unittest.TestCase):
