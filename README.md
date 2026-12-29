@@ -162,3 +162,22 @@ selected by validation CER and stores the exact vocabulary ordering and
 preprocessing dimensions. Review the crop labels and dataset split before
 training. Small or unrepresentative datasets can produce a model that does not
 generalize; no accuracy claim is made by this script.
+
+
+## Prepare full-frame plate detector data (YOLO format)
+
+The crop OCR trainer above needs plate crops. For locating plates in complete
+camera frames, export the annotated bounding boxes separately:
+
+```bash
+python3 tools/export_iranian_plate_detection.py annotations.jsonl \
+  --dataset-root /path/to/dataset \
+  --output /path/to/iranian-plate-detector
+```
+
+This creates `images/{train,validation,test}`, matching YOLO label files under
+`labels/{split}`, and a `data.yaml` with stable class IDs for the seven
+Iranian plate categories. Bounding boxes are converted from normalized
+`[x,y,width,height]` to YOLO `class center_x center_y width height` format.
+This step only prepares detector data; it does not train a detector or add
+plate detection to the Android camera pipeline.
