@@ -4,7 +4,9 @@ Android prototype for live Iranian vehicle-plate reading.
 
 ## Implemented foundation
 - CameraX live camera preview and continuous frame analysis.
-- On-device ML Kit Latin text-recognition baseline.
+- On-device ML Kit Latin text-recognition baseline, now isolated behind a replaceable `IranianPlateRecognizer` interface.
+- Recognition results explicitly report the engine name and whether Persian letters are supported; the app labels the current baseline as experimental instead of implying full plate recognition.
+- Unit tests cover the recognizer adapter and verify that Latin-only OCR does not invent Persian plate candidates.
 - Persian/Arabic digit normalization.
 - Initial common Iranian private-vehicle plate-format parser.
 - Multi-frame result stabilization (candidate must recur in 3 of the latest 5 analyzed frames; multiple candidates per frame are retained).
@@ -17,9 +19,9 @@ Android prototype for live Iranian vehicle-plate reading.
 ML Kit's configured Latin recognizer does not provide Persian/Arabic plate-letter recognition. The current parser can filter a candidate only if OCR has already produced the Persian letter correctly. It is not a dedicated Iranian plate recognizer, and the current camera pipeline is not expected to read every Iranian plate reliably. A trained plate-region detector and character recognizer are still required.
 
 ## Next milestones
-1. Add Iranian plate-region detection so OCR runs on the plate crop, not the full camera frame.
-2. Train/integrate a plate-specific recognizer for Iranian digits, letters, and plate layouts.
-3. Improve tracking and temporal voting for moving vehicles and camera shake.
+1. Obtain a legally usable, labeled dataset of Iranian plates covering private, taxi, public, diplomatic, motorcycle, and other relevant layouts.
+2. Train/integrate an on-device plate-region detector and a dedicated Persian/Iranian character recognizer behind the new recognizer boundary.
+3. Run recognition on detected plate crops, then improve tracking and temporal voting for moving vehicles and camera shake.
 4. Validate with representative real-world images/videos and on a Samsung Galaxy A31.
 
 ## Build
