@@ -86,6 +86,18 @@ class IranianDatasetToolsTest(unittest.TestCase):
         self.assertEqual(split_records[0]["split"], split_records[1]["split"])
         self.assertNotIn("vehicle_group_id", split_records[0])
 
+    def test_group_split_rejects_non_finite_ratios(self):
+        source = self.root / "grouped.jsonl"
+        output = self.root / "split.jsonl"
+        source.write_text(
+            json.dumps({"image": "a.jpg", "vehicle_group_id": "vehicle-A"}) + "\\n",
+            encoding="utf-8",
+        )
+        for option, value in (("--train", "nan"), ("--validation", "inf")):
+            result = self.run_script(SPLITTER, source, output, option, value)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("must be positive", result.stderr)
+
     def test_group_split_is_deterministic(self):
         source = self.root / "grouped.jsonl"
         output_a = self.root / "a.jsonl"
