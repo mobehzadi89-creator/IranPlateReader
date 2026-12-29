@@ -25,6 +25,11 @@ ML Kit's configured Latin recognizer does not provide Persian/Arabic plate-lette
 3. Run recognition on detected plate crops, then improve tracking and temporal voting for moving vehicles and camera shake.
 4. Validate with representative real-world images/videos and on a Samsung Galaxy A31.
 
+
+## Public Iranian plate dataset sources
+
+Candidate datasets and the safe import workflow are documented in [docs/IRANIAN_DATASET_SOURCES.md](docs/IRANIAN_DATASET_SOURCES.md). IR-LPR is the primary candidate for complete plate crops and full-frame detection annotations; Iranis contains individual character images and needs a separate compatible use path. Dataset archives have not yet been downloaded or imported, and their exact usage terms must be verified before commercial use.
+
 ## Dataset requirements (Iranian plates only)
 The project scope is Iranian-issued vehicle plates only; foreign plate formats are out of scope.
 
