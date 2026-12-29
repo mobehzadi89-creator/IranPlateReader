@@ -118,3 +118,20 @@ Use the report to spot missing character classes or categories before training.
 A character absent from a split cannot be meaningfully evaluated there. The
 tool reports manifest statistics only; it does not infer labels or balance
 the dataset automatically.
+
+## Prepare indexed CTC training records
+
+After building the vocabulary, create a JSONL manifest that maps each
+reviewed crop and transcription to the exact vocabulary indices:
+
+```bash
+python3 tools/build_ctc_training_manifest.py /path/to/plate-crops \
+  --vocabulary /path/to/ctc-vocabulary.json \
+  --output /path/to/ctc-training.jsonl
+```
+
+The output contains image paths relative to the crop directory, the split,
+normalized text, and character indices. It fails if a crop is missing its
+matching JPG or if a label contains a character absent from the vocabulary.
+This prepares inputs for a future trainer; it does not train or export model
+weights.
