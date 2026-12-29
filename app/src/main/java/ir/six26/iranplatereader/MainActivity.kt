@@ -71,8 +71,13 @@ class MainActivity : AppCompatActivity() {
                 recognizer.process(input)
                     .addOnSuccessListener { result ->
                         val normalized = PlateTextNormalizer.normalize(result.text)
+                        val plates = IranianPlateParser.findCandidates(result.text)
                         if (normalized.isNotBlank()) runOnUiThread {
-                            resultView.text = "متن شناسایی‌شده:\n$normalized\n\nنسخه آزمایشی؛ تشخیص اختصاصی پلاک در مرحله بعد اضافه می‌شود."
+                            resultView.text = if (plates.isNotEmpty()) {
+                                "پلاک احتمالی:\n${plates.joinToString("\n")}\n\nبرای تأیید، تصویر واضح و ثابت نگه دارید."
+                            } else {
+                                "متن دوربین:\n$normalized\n\nهنوز الگوی پلاک پیدا نشد."
+                            }
                         }
                     }
                     .addOnFailureListener { }
