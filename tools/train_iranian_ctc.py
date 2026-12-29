@@ -182,15 +182,20 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=0.001)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:
-        parser.error("epochs, batch-size, and learning-rate must be positive")
+    if args.epochs < 1 or args.batch_size < 1 or not math.isfinite(args.learning_rate) or args.learning_rate <= 0:
+        parser.error("epochs and batch-size must be positive; learning-rate must be finite and positive")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
-    vocabulary = json.loads(args.vocabulary.read_text(encoding="utf-8"))
+    try:
+        vocabulary = json.loads(args.vocabulary.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        parser.error(f"cannot read vocabulary JSON: {exc}")
+    if not isinstance(vocabulary, dict):
+        parser.error("vocabulary JSON must contain an object with a labels array")
     labels = vocabulary.get("labels")
     try:
         validate_ctc_vocabulary(labels)
