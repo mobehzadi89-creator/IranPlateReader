@@ -183,3 +183,4 @@ This step only prepares detector data; it does not train a detector or add
 plate detection to the Android camera pipeline.
 
 The CTC trainer also checks that every resized crop provides enough output time steps for its label (including extra frames required by adjacent repeated characters). Crops that cannot satisfy the CTC alignment constraint are rejected with a clear error instead of silently contributing a zeroed loss.
+\n\n### OCR training augmentation\n\nTraining crops now receive conservative, label-preserving appearance augmentation: brightness/contrast changes, occasional desaturation, mild blur, and JPEG recompression. Validation and held-out test crops are never augmented. No geometric warp is applied, so the transcription and character order remain unchanged. The augmentation is reproducible when the training seed is fixed.\n

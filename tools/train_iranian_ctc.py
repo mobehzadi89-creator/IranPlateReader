@@ -191,7 +191,7 @@ def main():
     if not isinstance(labels, list) or not labels or labels[0] != "<blank>" or len(labels) != len(set(labels)):
         parser.error("Vocabulary must contain unique labels with <blank> at index 0")
     label_to_index = {label: index for index, label in enumerate(labels) if index > 0}
-    train_data = PlateCropDataset(args.crops / "train", label_to_index)
+    train_data = PlateCropDataset(args.crops / "train", label_to_index, augment=True)
     validation_data = PlateCropDataset(args.crops / "validation", label_to_index)
     test_dir = args.crops / "test"
     test_data = PlateCropDataset(test_dir, label_to_index) if test_dir.is_dir() and any(test_dir.glob("*.jpg")) else None
