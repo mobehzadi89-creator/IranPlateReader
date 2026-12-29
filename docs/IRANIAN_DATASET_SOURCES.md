@@ -16,10 +16,10 @@ Recommended use:
 - Start with the plate-image archives for OCR crop preparation.
 - Use the full-car images and their annotations for the plate detector.
 - Preserve the dataset's original train/validation/test assignment. Do not merge the official test split into training.
-- Inspect archive contents and annotation format before writing an importer; do not assume file names, label encodings, or directory structure.
+- Inspect archive contents and annotation format before writing an importer; do not assume file names, label encodings, or directory structure. The repository now includes a privacy-safe structural inspector: `python3 tools/inspect_ir_lpr_archive.py /path/to/archive.zip --output archive-report.json` (or pass an extracted directory). It reports extension counts and annotation schema keys/types without printing filenames or plate values.
 
 License and privacy:
-- The source repository page should be checked for its governing license and any dataset-specific terms before use or redistribution. A separate derivative corner-annotation dataset describes its source IR-LPR data as GPL-3.0, but that alone is not a substitute for checking the original dataset terms.
+- The IR-LPR GitHub repository currently displays GPL-3.0 among its detected licenses. Confirm the exact license file and dataset-specific terms with the maintainers before commercial use or redistribution; do not assume the code license automatically settles every dataset/image permission.
 - Keep raw plate images private in this project. Do not commit identifiable plate photos or downloaded archives to this public repository.
 
 ## 2. Iranis — character-image supplement
@@ -58,4 +58,4 @@ License:
 
 ## Current status
 
-No external dataset archive has been downloaded or imported by this commit. No model has been trained from these sources. The next implementation step is to inspect the official IR-LPR archive structure and build a tested importer against the actual files and annotations.
+No external dataset archive has been downloaded or imported by this commit. No model has been trained from these sources. The next implementation step is to obtain one official IR-LPR archive privately, run the structural inspector, and then build a tested importer against the actual files and annotations. The inspector and its tests are committed; no archive has been downloaded by this workflow.
