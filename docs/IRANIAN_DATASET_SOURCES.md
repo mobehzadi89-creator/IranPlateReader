@@ -56,6 +56,29 @@ License:
 - `tools/export_iranian_plate_detection.py` prepares full-frame detection data from that same manifest.
 - Iranis individual-character crops need a separate classifier/pretraining path or conversion only if the original full-plate images and complete strings are also available. Do not feed isolated characters into the current CTC plate-sequence trainer as if they were complete plates.
 
+
+## Verified IR-LPR archive sizes and download order
+
+The sizes below were checked against the dataset owner's current README on 2026-12-29. They are the publisher's listed sizes, not independently verified downloaded-file sizes.
+
+### Plate crops (best first download for OCR)
+- Train: 187.3 MB — https://drive.google.com/file/d/1ubkg7E2vGEOqS4K_quwf9Vl-i8IVpklM/view?usp=sharing
+- Validation: 25.9 MB — https://drive.google.com/file/d/1AL5Zsg2hDqcwF8ZmR0MJTbjgXIoE5W-I/view?usp=sharing
+- Test: 53.8 MB — https://drive.google.com/file/d/1lLh_kxrHy1teUB2NguHVuOZwA5rjL5kx/view?usp=sharing
+- Listed total: 267.0 MB.
+
+### Full-car images (for detector, larger download)
+- Train: 8.28 GB — https://drive.google.com/file/d/1XtZ-XQ8ImNFf40D-bFqTm0UVFqNKhbLi/view?usp=sharing
+- Validation: 1.19 GB — https://drive.google.com/file/d/1hwz6X-Zp7JpJL35K6P3z7k6O_PTXhUcT/view?usp=sharing
+- Test: 2.33 GB — https://drive.google.com/file/d/1pe4_HgXb9dctFGJXVNlyNcKSXZeht0lX/view?usp=sharing
+
+### Plate + dummy plate (do not mix until labels are understood)
+- Train: 677.5 MB — https://drive.google.com/file/d/1PBbW1I7Itdf83bH_p60vo3_jrGTS0yLM/view?usp=sharing
+- Validation: 74.7 MB — https://drive.google.com/file/d/1yZYdSNYBPXOoT_QySlH2RVTQS0AySA1z/view?usp=sharing
+- Test: 54.3 MB — https://drive.google.com/file/d/1HzZ5vgP5XsmbFCE-n8F70qlRRUtABIq6/view?usp=sharing
+
+Recommended next action: obtain the 187.3 MB plate-crop training archive first, plus its 25.9 MB validation archive. Keep the official test archive untouched for final evaluation. Do not start training until the archive has been inspected, label format and character encoding are confirmed, and dataset permissions have been reviewed.
+
 ## Current status
 
 No external dataset archive has been downloaded or imported by this commit. No model has been trained from these sources. The next implementation step is to obtain one official IR-LPR archive privately, run the structural inspector, and then build a tested importer against the actual files and annotations. The inspector and its tests are committed; no archive has been downloaded by this workflow.
