@@ -20,6 +20,12 @@ on:
       - "gradle.properties"
       - "settings.gradle.kts"
   workflow_dispatch:
+    inputs:
+      build_apk:
+        description: "Build a debug APK only when the Iranian model is ready"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -48,9 +54,11 @@ jobs:
         run: gradle :app:testDebugUnitTest
 
       - name: Build debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk }}
         run: gradle :app:assembleDebug
 
       - name: Upload debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_apk }}
         uses: actions/upload-artifact@v4
         with:
           name: iran-plate-reader-debug
