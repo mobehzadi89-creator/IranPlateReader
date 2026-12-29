@@ -68,5 +68,42 @@ class IranianDatasetToolsTest(unittest.TestCase):
             self.assertGreater(crop.height, 0)
 
 
+    def test_group_split_keeps_same_vehicle_together(self):
+        source = self.root / "grouped.jsonl"
+        output = self.root / "split.jsonl"
+        records = [
+            {"image": "a.jpg", "vehicle_group_id": "vehicle-A", "plate_text": "12 ب 345 67"},
+            {"image": "b.jpg", "vehicle_group_id": "vehicle-A", "plate_text": "12 ب 345 67"},
+            {"image": "c.jpg", "vehicle_group_id": "vehicle-B", "plate_text": "34 ج 567 89"},
+        ]
+        source.write_text(
+            "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in records),
+            encoding="utf-8",
+        )
+        result = self.run_script(SPLITTER, source, output, "--seed", "unit-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        split_records = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(split_records[0]["split"], split_records[1]["split"])
+        self.assertNotIn("vehicle_group_id", split_records[0])
+
+    def test_group_split_is_deterministic(self):
+        source = self.root / "grouped.jsonl"
+        output_a = self.root / "a.jsonl"
+        output_b = self.root / "b.jsonl"
+        records = [
+            {"image": f"{i}.jpg", "vehicle_group_id": f"vehicle-{i}", "plate_text": "12 ب 345 67"}
+            for i in range(20)
+        ]
+        source.write_text(
+            "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in records),
+            encoding="utf-8",
+        )
+        first = self.run_script(SPLITTER, source, output_a, "--seed", "fixed-seed")
+        second = self.run_script(SPLITTER, source, output_b, "--seed", "fixed-seed")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual(output_a.read_text(encoding="utf-8"), output_b.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
