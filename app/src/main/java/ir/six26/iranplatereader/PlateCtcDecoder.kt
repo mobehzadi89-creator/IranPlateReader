@@ -15,6 +15,14 @@ object PlateCtcDecoder {
     ): String {
         require(labels.isNotEmpty()) { "labels must not be empty" }
         require(blankIndex in labels.indices) { "blankIndex is outside labels" }
+        require(labels.distinct().size == labels.size) { "labels must be unique" }
+        labels.forEachIndexed { index, token ->
+            if (index != blankIndex) {
+                require(token.codePointCount(0, token.length) == 1) {
+                    "non-blank label at index $index must contain exactly one character"
+                }
+            }
+        }
         if (timeSteps.isEmpty()) return ""
 
         val output = StringBuilder()
