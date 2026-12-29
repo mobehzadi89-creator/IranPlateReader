@@ -32,6 +32,20 @@ A Persian/Iranian character model cannot be trained from the current Latin OCR o
 
 Each annotation should identify the image, plate bounding box, plate category, and the exact normalized plate string. Verify labels manually with two-pass review. The model milestone remains blocked until this dataset exists and a trained on-device model is integrated and measured on a Samsung Galaxy A31.
 
+## Dataset annotation validation
+Keep raw Iranian plate photos private and place the labeled images in a local dataset directory. Create a UTF-8 JSONL manifest with one object per image:
+
+```json
+{"image":"images/sample.jpg","split":"train","plate_type":"private","bbox":[0.1,0.2,0.7,0.25],"plate_text":"12 ب 345 67"}
+```
+
+- `split`: `train`, `validation`, or `test`.
+- `plate_type`: `private`, `taxi`, `public`, `diplomatic`, `military`, `motorcycle`, or `other_iranian`.
+- `bbox`: normalized `[x, y, width, height]` within the original image.
+- `plate_text`: manually verified transcription, preserving the Persian letter.
+
+Run `python3 tools/validate_iranian_plate_dataset.py /path/to/annotations.jsonl --dataset-root /path/to/dataset`. This checks annotation structure and image paths only; it does not recognize plates or train a model.
+
 ## Build
 Open in Android Studio with JDK 17 and Android Gradle Plugin 8.6.1, sync Gradle, then run on a physical Android phone. GitHub Actions also runs unit tests and builds a debug APK on pushes and pull requests to `main`.
 
