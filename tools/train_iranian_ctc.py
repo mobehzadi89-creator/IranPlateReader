@@ -15,6 +15,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from tools.ctc_training_utils import validate_ctc_alignment
+
 try:
     import torch
     from torch import nn
@@ -67,6 +69,7 @@ class PlateCropDataset(Dataset):
             scale = HEIGHT / image.height
             width = max(8, min(MAX_WIDTH, int(round(image.width * scale))))
             image = image.resize((width, HEIGHT), Image.Resampling.BILINEAR)
+            validate_ctc_alignment(label, width)
             pixels = torch.from_numpy(__import__("numpy").array(image)).permute(2, 0, 1)
             pixels = pixels.float().div_(255.0)
         target = torch.tensor([self.label_to_index[ch] for ch in label], dtype=torch.long)
