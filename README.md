@@ -25,6 +25,13 @@ ML Kit's configured Latin recognizer does not provide Persian/Arabic plate-lette
 3. Run recognition on detected plate crops, then improve tracking and temporal voting for moving vehicles and camera shake.
 4. Validate with representative real-world images/videos and on a Samsung Galaxy A31.
 
+## Dataset requirements (Iranian plates only)
+The project scope is Iranian-issued vehicle plates only; foreign plate formats are out of scope.
+
+A Persian/Iranian character model cannot be trained from the current Latin OCR output. Before claiming Persian-letter recognition, collect a legally usable, consented dataset of Iranian plate images with exact character-level labels. Include varied lighting, distance, blur, camera angles, day/night, and the Iranian plate categories intended for release. Keep training, validation, and test vehicles separated so frames of the same vehicle do not leak across splits. Do not publish identifiable plate images in this repository; keep raw images private and add only anonymized metadata or synthetic examples.
+
+Each annotation should identify the image, plate bounding box, plate category, and the exact normalized plate string. Verify labels manually with two-pass review. The model milestone remains blocked until this dataset exists and a trained on-device model is integrated and measured on a Samsung Galaxy A31.
+
 ## Build
 Open in Android Studio with JDK 17 and Android Gradle Plugin 8.6.1, sync Gradle, then run on a physical Android phone. GitHub Actions also runs unit tests and builds a debug APK on pushes and pull requests to `main`.
 
