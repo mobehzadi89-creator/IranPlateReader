@@ -26,5 +26,15 @@ class CtcImageAugmentationTests(unittest.TestCase):
         self.assertEqual(list(source.getdata()), before)
 
 
+    def test_seeded_augmentation_changes_nonuniform_image(self):
+        source = Image.new("RGB", (160, 48))
+        pixels = source.load()
+        for y in range(source.height):
+            for x in range(source.width):
+                pixels[x, y] = ((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256)
+        result = augment_plate_crop(source, random.Random(123))
+        self.assertNotEqual(list(result.getdata()), list(source.getdata()))
+
+
 if __name__ == "__main__":
     unittest.main()
