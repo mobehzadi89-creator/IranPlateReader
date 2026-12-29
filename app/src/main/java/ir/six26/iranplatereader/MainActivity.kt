@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var resultView: TextView
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val processing = AtomicBoolean(false)
+    private val plateStabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     private val permissionLauncher =
@@ -72,11 +73,16 @@ class MainActivity : AppCompatActivity() {
                     .addOnSuccessListener { result ->
                         val normalized = PlateTextNormalizer.normalize(result.text)
                         val plates = IranianPlateParser.findCandidates(result.text)
-                        if (normalized.isNotBlank()) runOnUiThread {
-                            resultView.text = if (plates.isNotEmpty()) {
-                                "پلاک احتمالی:\n${plates.joinToString("\n")}\n\nبرای تأیید، تصویر واضح و ثابت نگه دارید."
-                            } else {
-                                "متن دوربین:\n$normalized\n\nهنوز الگوی پلاک پیدا نشد."
+                        val stablePlate = plateStabilizer.addFrame(plates)
+                        runOnUiThread {
+                            resultView.text = when {
+                                stablePlate != null ->
+                                    "پلاک تأییدشده در چند فریم:\n$stablePlate\n\nبرای ثبت قطعی، تصویر را بررسی کنید."
+                                plates.isNotEmpty() ->
+                                    "پلاک احتمالی دیده شد؛ در حال بررسی چند فریم…"
+                                normalized.isNotBlank() ->
+                                    "متن دوربین:\n$normalized\n\nالگوی کامل پلاک پیدا نشد."
+                                else -> "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
                             }
                         }
                     }
