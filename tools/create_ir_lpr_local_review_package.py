@@ -54,14 +54,14 @@ def build_package(dataset_root: Path, manifest: Path, output_dir: Path) -> int:
 <title>بازبینی آفلاین کادر پلاک</title>
 <style>
 body{font:16px sans-serif;max-width:900px;margin:20px auto;padding:0 12px;background:#f6f6f6;color:#222}
-main{background:white;padding:16px;border-radius:12px}img{display:block;max-width:100%;max-height:58vh;margin:12px auto;object-fit:contain}
+main{background:white;padding:16px;border-radius:12px}#stage{position:relative;width:fit-content;max-width:100%;margin:auto}img{display:block;max-width:100%;max-height:58vh;margin:12px auto;object-fit:contain}#overlay{position:absolute;left:0;top:12px;width:100%;height:calc(100% - 24px);pointer-events:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}label{display:flex;flex-direction:column;gap:4px}
 input,select,button{font:inherit;padding:8px;max-width:100%}button{cursor:pointer}
 #status{font-weight:bold}small{color:#555}
 </style><main>
 <h2>بازبینی کادر پلاک</h2><p>هر تصویر را بررسی کنید؛ تأیید یا رد، کادر را اصلاح و شناسه گروه خودرو را وارد کنید. برای یک خودرو در چند تصویر، شناسه یکسان بگذارید. از شماره پلاک به‌عنوان شناسه استفاده نکنید.</p>
 <div class="row"><button id="prev">قبلی</button><button id="next">بعدی</button><span id="status"></span></div>
-<img id="photo" alt="تصویر خودرو و پلاک">
+<div id="stage"><img id="photo" alt="تصویر خودرو و پلاک"><svg id="overlay" viewBox="0 0 1 1" preserveAspectRatio="none"><rect id="box" x="0" y="0" width="0" height="0" fill="rgba(0,180,0,.12)" stroke="#00a000" stroke-width=".006"/></svg></div>
 <div class="row"><label>تصمیم<select id="approved"><option value="">انتخاب کنید</option><option value="yes">تأیید</option><option value="no">رد</option></select></label>
 <label>نوع پلاک<select id="type"><option value="other_iranian">ایرانی - سایر</option><option value="private">شخصی</option><option value="taxi">تاکسی</option><option value="public">عمومی</option><option value="diplomatic">دیپلماتیک</option><option value="military">نظامی</option><option value="motorcycle">موتورسیکلت</option></select></label>
 <label>شناسه گروه خودرو<input id="group" placeholder="مثلاً car-001"></label></div>
@@ -72,8 +72,8 @@ input,select,button{font:inherit;padding:8px;max-width:100%}button{cursor:pointe
 const records = __DATA__;
 const decisions = new Map(); let index=0;
 const el=id=>document.getElementById(id);
-function show(){const r=records[index];el('photo').src=r.image;el('status').textContent=(index+1)+' از '+records.length;const d=decisions.get(r.image);el('approved').value=d?.approved??'';el('type').value=d?.plate_type??'other_iranian';el('group').value=d?.vehicle_group_id??'';['x','y','w','h'].forEach((k,i)=>el(k).value=d?.bbox?.[i]??r.bbox[i]);}
-function save(){const r=records[index];decisions.set(r.image,{approved:el('approved').value,plate_type:el('type').value,vehicle_group_id:el('group').value.trim(),bbox:['x','y','w','h'].map(k=>Number(el(k).value))});}
+function updateBox(){const b=['x','y','w','h'].map(k=>Number(el(k).value));['x','y','width','height'].forEach((k,i)=>el('box').setAttribute(k,b[i]));}\nfunction show(){const r=records[index];el('photo').src=r.image;el('status').textContent=(index+1)+' از '+records.length;const d=decisions.get(r.image);el('approved').value=d?.approved??'';el('type').value=d?.plate_type??'other_iranian';el('group').value=d?.vehicle_group_id??'';['x','y','w','h'].forEach((k,i)=>el(k).value=d?.bbox?.[i]??r.bbox[i]);updateBox();}
+['x','y','w','h'].forEach(k=>el(k).addEventListener('input',updateBox));\nfunction save(){const r=records[index];decisions.set(r.image,{approved:el('approved').value,plate_type:el('type').value,vehicle_group_id:el('group').value.trim(),bbox:['x','y','w','h'].map(k=>Number(el(k).value))});}
 el('save').onclick=()=>{save();if(index<records.length-1){index++;show()}else alert('بازبینی به انتها رسید؛ CSV را دانلود کنید.')};
 el('prev').onclick=()=>{save();index=Math.max(0,index-1);show()};
 el('next').onclick=()=>{save();index=Math.min(records.length-1,index+1);show()};
