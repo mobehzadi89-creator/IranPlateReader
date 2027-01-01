@@ -17,7 +17,7 @@ PLATE_TYPES = {"private", "taxi", "public", "diplomatic", "military", "motorcycl
 
 
 def split_for_group(group_id: str, seed: str) -> str:
-    digest = hashlib.sha256((seed + "\\0" + group_id).encode("utf-8")).digest()
+    digest = hashlib.sha256((seed + "\0" + group_id).encode("utf-8")).digest()
     value = int.from_bytes(digest[:8], "big") / 2**64
     return "train" if value < 0.8 else "validation" if value < 0.9 else "test"
 
@@ -119,9 +119,9 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as handle:
         for record in records:
-            handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
     args.output.with_suffix(args.output.suffix + ".report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
