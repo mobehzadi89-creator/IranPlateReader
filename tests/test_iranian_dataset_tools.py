@@ -86,6 +86,16 @@ class IranianDatasetToolsTest(unittest.TestCase):
         self.assertEqual(split_records[0]["split"], split_records[1]["split"])
         self.assertNotIn("vehicle_group_id", split_records[0])
 
+
+    def test_group_split_rejects_empty_manifest(self):
+        source = self.root / "empty.jsonl"
+        output = self.root / "split.jsonl"
+        source.write_text("", encoding="utf-8")
+        result = self.run_script(SPLITTER, source, output)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("contains no image records", result.stdout)
+        self.assertFalse(output.exists())
+
     def test_group_split_rejects_non_finite_ratios(self):
         source = self.root / "grouped.jsonl"
         output = self.root / "split.jsonl"
