@@ -54,6 +54,7 @@ class LocalReviewPackageTests(unittest.TestCase):
             self.assertIn('"source_image": "second.jpg"', html)
             self.assertIn("[r.source_image,d.approved", html)
             self.assertIn("decisions.set(r.source_image", html)
+            self.assertIn("decisions.get(r.source_image)", html)
 
     def test_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp:
