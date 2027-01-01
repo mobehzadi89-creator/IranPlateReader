@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var resultView: TextView
     private var camera: Camera? = null
+    private var cameraProvider: ProcessCameraProvider? = null
     private lateinit var torchButton: Button
     private var torchEnabled = false
     private val cameraExecutor = Executors.newSingleThreadExecutor()
@@ -95,6 +96,7 @@ class MainActivity : AppCompatActivity() {
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
             val provider = providerFuture.get()
+            cameraProvider = provider
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analysis = ImageAnalysis.Builder()
                 .setTargetResolution(Size(1280, 720))
@@ -173,10 +175,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        // Stop camera callbacks before releasing OCR and executor resources.
         camera?.cameraControl?.enableTorch(false)
+        cameraProvider?.unbindAll()
+        camera = null
+        cameraProvider = null
         cameraExecutor.shutdown()
         recognizer.close()
+        super.onDestroy()
     }
 }
 
