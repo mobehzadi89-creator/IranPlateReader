@@ -23,7 +23,6 @@ from PIL import Image
 ALIASES = {
     "الف": "ا",
     "ه\u200d": "ه",
-    "ژ (معلولین و جانبازان)": "ژ",
 }
 VALID_CHARS = set("۰۱۲۳۴۵۶۷۸۹") | set("0123456789") | set(
     "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی"
@@ -79,8 +78,8 @@ def parse_annotation(xml_path: Path) -> tuple[Path, list[tuple[float, float, flo
         if not (x1 >= 0 and y1 >= 0 and x2 > x1 and y2 > y1):
             raise ValueError("invalid character box")
         chars.append(((x1 + x2) / 2, x1, y1, x2, y2, label))
-    if len(chars) != 8:
-        raise ValueError("expected 8 annotated plate characters")
+    if len(chars) not in (7, 8):
+        raise ValueError("expected 7 or 8 annotated plate characters")
     chars.sort(key=lambda item: item[0])
     return image_path, [(x1, y1, x2, y2, label) for _, x1, y1, x2, y2, label in chars]
 
@@ -99,6 +98,7 @@ def main() -> int:
     rejected = Counter()
     class_counts = Counter()
     split_counts = Counter()
+    annotation_status_counts = Counter()
     seen = set()
     xml_files = sorted(root.rglob("*.xml"))
     for xml_path in xml_files:
@@ -120,10 +120,14 @@ def main() -> int:
                 raise ValueError("duplicate image annotation")
             seen.add(relative)
             split = choose_split(label, args.seed)
+            annotation_status = "complete" if len(chars) == 8 else "partial_review"
+            annotation_status_counts[annotation_status] += 1
             records.append({
                 "image": relative,
                 "split": split,
                 "plate_type": "other_iranian",
+                "annotation_status": annotation_status,
+                "annotated_character_count": len(chars),
                 "bbox": [x1 / width, y1 / height, (x2 - x1) / width, (y2 - y1) / height],
                 "plate_text": label,
                 "review_required": True,
@@ -143,10 +147,11 @@ def main() -> int:
         "rejected_xml_files": sum(rejected.values()),
         "rejection_reasons": dict(sorted(rejected.items())),
         "split_counts": dict(sorted(split_counts.items())),
+        "annotation_status_counts": dict(sorted(annotation_status_counts.items())),
         "character_class_count": len(class_counts),
         "character_frequencies": dict(sorted(class_counts.items())),
         "review_required": True,
-        "split_note": "Repeated identical transcriptions are kept in one split; vehicle identity leakage cannot be ruled out without vehicle IDs.",
+        "split_note": "Repeated identical transcriptions are kept in one split; vehicle identity leakage cannot be ruled out without vehicle IDs. Seven-character records are partial_review and must not be treated as complete plates. Special multi-word symbols are rejected pending visual verification.",
     }
     report_path = args.output.with_suffix(args.output.suffix + ".report.json")
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
