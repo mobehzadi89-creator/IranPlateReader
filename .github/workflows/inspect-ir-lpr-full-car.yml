@@ -28,7 +28,14 @@ jobs:
       - name: Install archive inspection dependency
         run: python -m pip install --upgrade gdown pillow
 
-      - name: Download official IR-LPR full-car training archive
+      - name: Restore cached official IR-LPR archive
+        uses: actions/cache@v4
+        with:
+          path: ir-lpr-full-car-train.zip
+          key: ir-lpr-full-car-archive-v1
+
+      - name: Download official IR-LPR full-car training archive when cache is empty
+        if: steps.cache-archive.outputs.cache-hit != 'true'
         run: |
           gdown 'https://drive.google.com/uc?id=1XtZ-XQ8ImNFf40D-bFqTm0UVFqNKhbLi' -O ir-lpr-full-car-train.zip
           test -s ir-lpr-full-car-train.zip
