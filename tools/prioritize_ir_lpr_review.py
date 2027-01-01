@@ -4,13 +4,12 @@ from __future__ import annotations
 import argparse, json
 from pathlib import Path
 
-FLAG_ORDER = ("missing", "unreadable", "exact_duplicate", "very_small", "too_dark", "too_bright", "low_contrast", "possibly_blurry")
+FLAG_ORDER = ("missing", "unreadable", "missing_from_quality_report", "exact_duplicate", "very_small", "too_dark", "too_bright", "low_contrast", "possibly_blurry")
 
 def prioritize(manifest_path: Path, quality_report_path: Path) -> tuple[list[dict], dict]:
     quality = json.loads(quality_report_path.read_text(encoding="utf-8"))
     by_image = {row["image"]: row for row in quality.get("images", [])}
-    rows = []
-    seen = set()
+    rows, seen = [], set()
     for line_no, line in enumerate(manifest_path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip(): continue
         item = json.loads(line)
@@ -18,7 +17,7 @@ def prioritize(manifest_path: Path, quality_report_path: Path) -> tuple[list[dic
         if not isinstance(rel, str) or not rel: raise ValueError(f"manifest line {line_no}: missing image path")
         if rel in seen: raise ValueError(f"manifest line {line_no}: duplicate image path")
         seen.add(rel)
-        q = by_image.get(rel, {"status": "missing_from_quality_report", "flags": ["missing"]})
+        q = by_image.get(rel, {"status": "missing_from_quality_report", "flags": ["missing_from_quality_report"]})
         flags = list(q.get("flags", []))
         if q.get("status") != "ok": flags.append(q.get("status", "unreadable"))
         ordered_flags = [f for f in FLAG_ORDER if f in flags]
@@ -41,7 +40,7 @@ def main() -> int:
     p.add_argument("--output", type=Path, required=True); p.add_argument("--report", type=Path, required=True)
     a=p.parse_args(); rows, report=prioritize(a.manifest,a.quality_report)
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    a.output.write_text("".join(json.dumps(r,ensure_ascii=False)+"\\n" for r in rows),encoding="utf-8")
-    a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    a.output.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
+    a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2)); return 0
 if __name__ == "__main__": raise SystemExit(main())
