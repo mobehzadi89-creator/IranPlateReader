@@ -8,6 +8,7 @@ or published on a public website.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import shutil
 from pathlib import Path, PurePosixPath
@@ -47,7 +48,7 @@ def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority
             target = image_dir.joinpath(*safe.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
-            records.append({"image": "images/" + safe.as_posix(), "source_image": rel, "bbox": bbox})
+            records.append({"image": "data:image/jpeg;base64," + base64.b64encode(source.read_bytes()).decode("ascii"), "source_image": rel, "bbox": bbox})
             seen.add(rel)
     if not records:
         raise ValueError("manifest is empty")
