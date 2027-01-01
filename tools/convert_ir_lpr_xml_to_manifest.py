@@ -150,6 +150,21 @@ def main() -> int:
         "annotation_status_counts": dict(sorted(annotation_status_counts.items())),
         "character_class_count": len(class_counts),
         "character_frequencies": dict(sorted(class_counts.items())),
+        "rare_character_threshold": 20,
+        "rare_characters": dict(sorted(
+            (char, count) for char, count in class_counts.items() if count < 20
+        )),
+        "singleton_characters": sorted(
+            char for char, count in class_counts.items() if count == 1
+        ),
+        "training_readiness": {
+            "candidate_review_complete": False,
+            "vehicle_disjoint_split_verified": False,
+            "rare_character_coverage_sufficient": not any(
+                count < 20 for count in class_counts.values()
+            ),
+            "ready_for_training": False,
+        },
         "review_required": True,
         "split_note": "Repeated identical transcriptions are kept in one split; vehicle identity leakage cannot be ruled out without vehicle IDs. Seven-character records are partial_review and must not be treated as complete plates. Special multi-word symbols are rejected pending visual verification.",
     }
