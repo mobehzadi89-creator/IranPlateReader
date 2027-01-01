@@ -69,26 +69,10 @@ class IranisCharacterClassifier(
                     require(logits.size == 1) {
                         "Unexpected model batch size: ${logits.size}; expected 1"
                     }
-                    val scores = logits[0]
-                    require(scores.size == CLASS_NAMES.size) {
-                        "Unexpected model output size: ${scores.size}; expected ${CLASS_NAMES.size}"
-                    }
-                    require(scores.all { it.isFinite() }) {
-                        "Model returned non-finite class scores"
-                    }
-                    val maxLogit = scores.maxOrNull() ?: error("Model returned no scores")
-                    val exp = scores.map { kotlin.math.exp((it - maxLogit).toDouble()) }
-                    val total = exp.sum()
-                    require(total.isFinite() && total > 0.0) {
-                        "Model returned invalid probability scores"
-                    }
-                    val bestIndex = scores.indices.maxByOrNull { scores[it] }
-                        ?: error("Model returned no classes")
-                    val className = CLASS_NAMES[bestIndex]
-                    return CharacterPrediction(
-                        label = CLASS_TO_LABEL.getValue(className),
-                        confidence = (exp[bestIndex] / total).toFloat(),
-                        sourceClass = className
+                    return CharacterScoreDecoder.decode(
+                        logits[0],
+                        CLASS_NAMES,
+                        CLASS_TO_LABEL
                     )
                 }
             }
