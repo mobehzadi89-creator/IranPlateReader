@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Export Iranian plate bounding boxes to a YOLO detection dataset.
+"""Export human-reviewed Iranian plate boxes to a YOLO detection dataset.
 
-Reads the project's JSONL manifest and copies source images into
-images/{train,validation,test}, writing one YOLO label per image.
 This prepares detector data; it does not train a detector.
 """
 from __future__ import annotations
@@ -43,7 +41,10 @@ def export_manifest(manifest: Path, dataset_root: Path, output: Path) -> int:
     class_ids = {name: index for index, name in enumerate(PLATE_TYPES)}
     count = 0
     errors = []
+    seen_images = set()
+    group_splits = {}
     output.mkdir(parents=True, exist_ok=True)
+    records = []
     for line_number, raw in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
         if not raw.strip():
             continue
@@ -51,34 +52,48 @@ def export_manifest(manifest: Path, dataset_root: Path, output: Path) -> int:
             item = json.loads(raw)
             if not isinstance(item, dict):
                 raise ValueError("expected JSON object")
+            if item.get("review_required") is not False or item.get("review_status") != "approved":
+                raise ValueError("record is not human-approved")
+            group = item.get("vehicle_group_id")
+            if not isinstance(group, str) or not group.strip():
+                raise ValueError("missing vehicle_group_id")
             relative = item.get("image")
             split = item.get("split")
             plate_type = item.get("plate_type")
             if not isinstance(relative, str) or not relative or Path(relative).is_absolute() or ".." in Path(relative).parts:
                 raise ValueError("unsafe or missing relative image path")
+            if relative in seen_images:
+                raise ValueError("duplicate image record")
+            seen_images.add(relative)
             if split not in SPLITS:
                 raise ValueError("invalid split")
+            previous_split = group_splits.setdefault(group, split)
+            if previous_split != split:
+                raise ValueError("vehicle_group_id appears in multiple splits")
             if plate_type not in class_ids:
                 raise ValueError("unsupported Iranian plate_type")
             source = (dataset_root / relative).resolve()
             if dataset_root.resolve() not in source.parents or not source.is_file():
                 raise ValueError("image missing or outside dataset root")
             cx, cy, width, height = yolo_box(item.get("bbox"))
-            name = safe_name(relative)
-            image_dir = output / "images" / split
-            label_dir = output / "labels" / split
-            image_dir.mkdir(parents=True, exist_ok=True)
-            label_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, image_dir / f"{name}{source.suffix.lower()}")
-            (label_dir / f"{name}.txt").write_text(
-                f"{class_ids[plate_type]} {cx:.8f} {cy:.8f} {width:.8f} {height:.8f}\n",
-                encoding="utf-8",
-            )
-            count += 1
+            records.append((relative, split, plate_type, source, cx, cy, width, height))
         except Exception as exc:
             errors.append(f"line {line_number}: {exc}")
     if errors:
         raise ValueError("\n".join(errors))
+
+    for relative, split, plate_type, source, cx, cy, width, height in records:
+        name = safe_name(relative)
+        image_dir = output / "images" / split
+        label_dir = output / "labels" / split
+        image_dir.mkdir(parents=True, exist_ok=True)
+        label_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, image_dir / f"{name}{source.suffix.lower()}")
+        (label_dir / f"{name}.txt").write_text(
+            f"{class_ids[plate_type]} {cx:.8f} {cy:.8f} {width:.8f} {height:.8f}\n",
+            encoding="utf-8",
+        )
+        count += 1
     yaml = [
         f"path: {output.resolve()}",
         "train: images/train",
