@@ -37,7 +37,8 @@ class MainActivity : AppCompatActivity() {
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private val processing = AtomicBoolean(false)
     private val plateStabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
-    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val recognizerDelegate = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val recognizer by recognizerDelegate
     private val plateRecognizer: IranianPlateRecognizer = LatinOcrBaselineRecognizer()
 
     private val permissionLauncher =
@@ -181,7 +182,7 @@ class MainActivity : AppCompatActivity() {
         camera = null
         cameraProvider = null
         cameraExecutor.shutdown()
-        recognizer.close()
+        if (recognizerDelegate.isInitialized()) recognizer.close()
         super.onDestroy()
     }
 }
