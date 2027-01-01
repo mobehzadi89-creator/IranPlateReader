@@ -50,4 +50,13 @@ class CharacterImagePreprocessorTest {
     fun rejectsInvalidDimensions() {
         CharacterImagePreprocessor.toNormalizedGrayscale(intArrayOf(), 0, 1)
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDimensionsWhosePixelCountOverflowsInt() {
+        CharacterImagePreprocessor.toNormalizedGrayscale(
+            intArrayOf(),
+            width = 65_536,
+            height = 65_536
+        )
+    }
 }
