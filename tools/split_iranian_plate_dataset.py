@@ -11,7 +11,6 @@ import argparse
 import hashlib
 import json
 import math
-from collections import defaultdict
 from pathlib import Path
 
 
@@ -68,6 +67,9 @@ def main() -> int:
 
     if errors:
         print("\n".join(errors))
+        return 1
+    if not records:
+        print("input manifest contains no image records")
         return 1
 
     assignment = {
