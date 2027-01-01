@@ -13,6 +13,17 @@ on:
       - "tools/audit_ir_lpr_image_quality.py"
       - "tools/prioritize_ir_lpr_review.py"
   workflow_dispatch:
+    inputs:
+      batch_start:
+        description: 'Zero-based start index in priority order (0, 100, 200, ...)'
+        required: true
+        default: '0'
+        type: string
+      batch_size:
+        description: 'Number of images in this review batch'
+        required: true
+        default: '100'
+        type: string
 
 permissions:
   contents: read
@@ -68,7 +79,7 @@ jobs:
           python tools/audit_ir_lpr_image_quality.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --output ir-lpr-image-quality-report.json
           python tools/prioritize_ir_lpr_review.py ir-lpr-candidate-manifest.jsonl ir-lpr-image-quality-report.json --output ir-lpr-prioritized-review.jsonl --report ir-lpr-review-priority-report.json
           python tools/create_ir_lpr_detection_review_template.py ir-lpr-candidate-manifest.jsonl --output ir-lpr-detection-review.csv
-          python tools/create_ir_lpr_local_review_package.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --priority-manifest ir-lpr-prioritized-review.jsonl --output-dir ir-lpr-local-review
+          python tools/create_ir_lpr_local_review_package.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --priority-manifest ir-lpr-prioritized-review.jsonl --output-dir ir-lpr-local-review --start-index '${{ inputs.batch_start || '0' }}' --limit '${{ inputs.batch_size || '100' }}'
           zip -qr ir-lpr-local-review.zip ir-lpr-local-review ir-lpr-detection-review.csv
           rm -rf ir-lpr-extracted ir-lpr-local-review ir-lpr-plate-train.zip ir-lpr-candidate-manifest.jsonl
 
