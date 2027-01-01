@@ -16,6 +16,15 @@ def jpeg_bytes(width=100, height=50):
 
 
 class FullCarConverterTests(unittest.TestCase):
+    def test_rejects_archive_without_xml_annotations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "no-annotations.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("car.jpg", jpeg_bytes())
+            with self.assertRaisesRegex(ValueError, "no XML annotations"):
+                convert_archive(archive, root / "out", "train")
+
     def test_exports_only_complete_plate_boxes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
