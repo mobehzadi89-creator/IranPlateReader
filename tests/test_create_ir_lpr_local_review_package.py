@@ -56,6 +56,43 @@ class LocalReviewPackageTests(unittest.TestCase):
             self.assertIn("decisions.set(r.source_image", html)
             self.assertIn("decisions.get(r.source_image)", html)
 
+    def test_limits_package_to_requested_priority_batch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "dataset"
+            source.mkdir()
+            for name in ("a.jpg", "b.jpg", "c.jpg"):
+                Image.new("RGB", (40, 20), "white").save(source / name)
+            manifest = root / "manifest.jsonl"
+            manifest.write_text("".join(json.dumps({
+                "image": name, "bbox": [0.1, 0.2, 0.5, 0.3]
+            }) + "\n" for name in ("a.jpg", "b.jpg", "c.jpg")), encoding="utf-8")
+            priority = root / "priority.jsonl"
+            priority.write_text("".join(json.dumps({"image": name}) + "\n"
+                                      for name in ("c.jpg", "b.jpg", "a.jpg")), encoding="utf-8")
+            output = root / "batch"
+            self.assertEqual(build_package(source, manifest, output, priority, 1, 1), 1)
+            html = (output / "index.html").read_text(encoding="utf-8")
+            self.assertIn("images/b.jpg", html)
+            self.assertNotIn("images/a.jpg", html)
+            self.assertNotIn("images/c.jpg", html)
+            self.assertTrue((output / "images/b.jpg").is_file())
+            self.assertFalse((output / "images/a.jpg").exists())
+            self.assertFalse((output / "images/c.jpg").exists())
+
+    def test_rejects_empty_review_batch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "dataset"
+            source.mkdir()
+            Image.new("RGB", (40, 20), "white").save(source / "only.jpg")
+            manifest = root / "manifest.jsonl"
+            manifest.write_text(json.dumps({
+                "image": "only.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]
+            }) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "requested review batch is empty"):
+                build_package(source, manifest, root / "empty", start_index=1, limit=1)
+
     def test_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
