@@ -26,7 +26,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install archive inspection dependency
-        run: python -m pip install --upgrade gdown
+        run: python -m pip install --upgrade gdown pillow
 
       - name: Download official IR-LPR full-car training archive
         run: |
