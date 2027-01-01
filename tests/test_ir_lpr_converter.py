@@ -89,6 +89,11 @@ class IRLPRConverterTest(unittest.TestCase):
         self.assertEqual(report["rare_character_threshold"], 20)
         self.assertFalse(report["training_readiness"]["ready_for_training"])
         self.assertIn("ب", report["rare_characters"])
+        self.assertEqual(set(report["character_frequencies_by_split"]), {"train", "validation", "test"})
+        self.assertEqual(
+            sum(split.get("ب", 0) for split in report["character_frequencies_by_split"].values()),
+            report["character_frequencies"]["ب"],
+        )
 
     def test_unknown_or_multi_character_label_is_rejected(self):
         sys.path.insert(0, str(ROOT / "tools"))
