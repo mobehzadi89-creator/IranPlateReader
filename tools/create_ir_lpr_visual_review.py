@@ -1,27 +1,22 @@
 #!/usr/bin/env python3
-"""Create a small, privacy-conscious visual QA sheet from IR-LPR XML samples."""
+"""Create a small visual QA sheet showing IR-LPR character boxes and source labels."""
 from __future__ import annotations
-
 import argparse
 import random
 import xml.etree.ElementTree as ET
 from pathlib import Path
-
 from PIL import Image, ImageDraw, ImageFont
-
 
 def image_for(xml_path: Path) -> Path:
     root = ET.parse(xml_path).getroot()
     name = (root.findtext("filename") or "").strip()
-    if name:
-        candidate = xml_path.parent / name
-        if candidate.is_file():
-            return candidate
+    candidate = xml_path.parent / name if name else xml_path.with_suffix(".jpg")
+    if candidate.is_file():
+        return candidate
     candidate = xml_path.with_suffix(".jpg")
     if candidate.is_file():
         return candidate
     raise ValueError("image missing")
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -31,8 +26,7 @@ def main() -> int:
     parser.add_argument("--per-group", type=int, default=6)
     args = parser.parse_args()
     rng = random.Random(args.seed)
-    groups: dict[str, list[Path]] = {"8 objects": [], "7 objects": [], "other counts": [], "special labels": []}
-
+    groups = {"8 objects": [], "7 objects": [], "other counts": [], "special labels": []}
     for path in sorted(args.dataset_root.rglob("*.xml")):
         try:
             root = ET.parse(path).getroot()
@@ -48,39 +42,34 @@ def main() -> int:
                 groups["other counts"].append(path)
         except Exception:
             continue
-
-    selected: list[tuple[str, Path]] = []
+    selected = []
     for name, paths in groups.items():
         rng.shuffle(paths)
-        selected.extend((name, path) for path in paths[: args.per_group])
-
-    cell_w, cell_h = 440, 190
-    cols = 3
+        selected.extend((name, path) for path in paths[:args.per_group])
+    cell_w, cell_h, cols = 440, 210, 3
     rows = (len(selected) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * cell_w, max(1, rows) * cell_h), "white")
     draw = ImageDraw.Draw(sheet)
     try:
-        font = ImageFont.truetype("DejaVuSans.ttf", 15)
+        font = ImageFont.truetype("DejaVuSans.ttf", 14)
+        small_font = ImageFont.truetype("DejaVuSans.ttf", 11)
     except OSError:
-        font = ImageFont.load_default()
-
+        font = small_font = ImageFont.load_default()
     for idx, (group, xml_path) in enumerate(selected):
-        x0 = (idx % cols) * cell_w
-        y0 = (idx // cols) * cell_h
-        draw.text((x0 + 8, y0 + 5), group, fill="black", font=font)
+        x0, y0 = (idx % cols) * cell_w, (idx // cols) * cell_h
+        draw.text((x0 + 8, y0 + 5), f"{group} | sample {idx + 1}", fill="black", font=font)
         try:
             root = ET.parse(xml_path).getroot()
-            image_path = image_for(xml_path)
-            with Image.open(image_path) as source:
+            with Image.open(image_for(xml_path)) as source:
                 image = source.convert("RGB")
-            objects = root.findall(".//object")
             boxes = []
-            for obj in objects:
+            for obj in root.findall(".//object"):
                 box = obj.find("bndbox")
                 if box is None:
                     continue
                 x1, y1, x2, y2 = [int(float(box.findtext(k))) for k in ("xmin", "ymin", "xmax", "ymax")]
-                boxes.append(((x1 + x2) / 2, x1, y1, x2, y2))
+                label = (obj.findtext("name") or "").strip()
+                boxes.append(((x1 + x2) / 2, x1, y1, x2, y2, label))
             boxes.sort(key=lambda item: item[0])
             if boxes:
                 left = max(0, min(b[1] for b in boxes) - 8)
@@ -89,19 +78,18 @@ def main() -> int:
                 bottom = min(image.height, max(b[4] for b in boxes) + 8)
                 image = image.crop((left, top, right, bottom))
                 qa = ImageDraw.Draw(image)
-                for n, (_, bx1, by1, bx2, by2) in enumerate(boxes, 1):
+                for n, (_, bx1, by1, bx2, by2, label) in enumerate(boxes, 1):
                     qa.rectangle((bx1-left, by1-top, bx2-left, by2-top), outline="red", width=2)
-                    qa.text((bx1-left, by1-top), str(n), fill="yellow", stroke_width=1, stroke_fill="black")
-            image.thumbnail((cell_w - 16, cell_h - 36))
-            sheet.paste(image, (x0 + 8, y0 + 28))
+                    qa.text((bx1-left, max(0, by1-top-13)), f"{n}:{label}", fill="yellow",
+                            stroke_width=1, stroke_fill="black", font=small_font)
+            image.thumbnail((cell_w - 16, cell_h - 40))
+            sheet.paste(image, (x0 + 8, y0 + 30))
         except Exception as exc:
             draw.text((x0 + 8, y0 + 30), f"Could not render sample: {type(exc).__name__}", fill="red", font=font)
-
     args.output.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(args.output, quality=90)
-    print(f"Rendered {len(selected)} visual QA samples across {len(groups)} groups.")
+    print(f"Rendered {len(selected)} visual QA samples across {len(groups)} groups with source labels.")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
