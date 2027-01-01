@@ -1,0 +1,44 @@
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from tools.convert_ir_lpr_full_car_to_yolo import convert_archive
+
+
+class FullCarConverterTests(unittest.TestCase):
+    def test_exports_only_complete_plate_boxes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "sample.zip"
+            xml = """<annotation><filename>car.jpg</filename><size><width>100</width><height>50</height></size>
+            <object><name>کل ناحیه پلاک</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>50</xmax><ymax>30</ymax></bndbox></object>
+            <object><name>الف</name><bndbox><xmin>12</xmin><ymin>12</ymin><xmax>20</xmax><ymax>25</ymax></bndbox></object>
+            </annotation>"""
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("images/car.jpg", b"fake-jpeg")
+                zf.writestr("annotations/car.xml", xml)
+            output = root / "out"
+            report = convert_archive(archive, output, "train")
+            self.assertEqual(report["images_exported"], 1)
+            self.assertEqual(report["plate_boxes_exported"], 1)
+            label = next((output / "labels/train").glob("*.txt")).read_text()
+            self.assertEqual(label.strip(), "0 0.30000000 0.40000000 0.40000000 0.40000000")
+
+    def test_rejects_out_of_bounds_plate_box(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "bad.zip"
+            xml = """<annotation><filename>car.jpg</filename><size><width>100</width><height>50</height></size>
+            <object><name>کل ناحیه پلاک</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>120</xmax><ymax>30</ymax></bndbox></object>
+            </annotation>"""
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("car.jpg", b"fake")
+                zf.writestr("car.xml", xml)
+            with self.assertRaisesRegex(ValueError, "outside image bounds"):
+                convert_archive(archive, root / "out", "train")
+
+
+if __name__ == "__main__":
+    unittest.main()
