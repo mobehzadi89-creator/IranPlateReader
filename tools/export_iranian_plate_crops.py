@@ -52,11 +52,11 @@ def main() -> int:
                 x, y, width, height = item["bbox"]
                 label = item["plate_text"]
                 split = item["split"]
-                annotation_status = item.get("annotation_status", "complete")
+                annotation_status = item.get("annotation_status")
                 if annotation_status == "partial_review" and not args.include_partial_review:
                     skipped_partial += 1
                     continue
-                if annotation_status not in {"complete", "partial_review"}:
+                if annotation_status is not None and annotation_status not in {"complete", "partial_review"}:
                     raise ValueError("invalid annotation_status")
                 if annotation_status == "complete" and len(label) != 8:
                     raise ValueError("complete plate label must contain exactly 8 characters")
