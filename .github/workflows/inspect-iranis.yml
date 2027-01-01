@@ -1,0 +1,74 @@
+name: Inspect Iranis character dataset
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/inspect-iranis.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-iranis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download public Iranis archive
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-delay 5 \
+            "https://raw.githubusercontent.com/alitourani/Iranis-dataset/master/Iranis%20Dataset%20Files.zip" \
+            -o iranis.zip
+          test -s iranis.zip
+
+      - name: Inspect archive safely without publishing images
+        run: |
+          python - <<'PY'
+          from collections import Counter
+          from pathlib import PurePosixPath
+          import json, zipfile
+          from pathlib import Path
+
+          archive_path = Path("iranis.zip")
+          if not zipfile.is_zipfile(archive_path):
+              raise SystemExit("Downloaded source is not a valid ZIP archive")
+          with zipfile.ZipFile(archive_path) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit("ZIP integrity check failed")
+              files = [info for info in archive.infolist() if not info.is_dir()]
+              extensions = Counter(PurePosixPath(info.filename).suffix.lower() or "[none]" for info in files)
+              top_dirs = Counter(
+                  PurePosixPath(info.filename).parts[0]
+                  if len(PurePosixPath(info.filename).parts) > 1 else "[root]"
+                  for info in files
+              )
+              class_dirs = Counter()
+              for info in files:
+                  parts = PurePosixPath(info.filename).parts
+                  if len(parts) >= 2:
+                      class_dirs[parts[-2]] += 1
+              report = {
+                  "archive_bytes": archive_path.stat().st_size,
+                  "zip_integrity": "passed",
+                  "file_count": len(files),
+                  "extension_counts": dict(sorted(extensions.items())),
+                  "top_level_file_counts": dict(sorted(top_dirs.items())),
+                  "parent_directory_counts": dict(sorted(class_dirs.items())),
+                  "image_file_count": sum(extensions.get(ext, 0) for ext in (".jpg", ".jpeg", ".png", ".bmp", ".webp")),
+                  "note": "No image pixels, image filenames, or plate values are included in this report."
+              }
+          Path("iranis-structure-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload structural report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: iranis-structure-report
+          path: iranis-structure-report.json
+          retention-days: 7
