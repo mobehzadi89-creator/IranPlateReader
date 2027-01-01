@@ -138,6 +138,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 provider.unbindAll()
                 camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                // Do not carry candidates from a previous camera session into this stream.
+                plateStabilizer.reset()
                 torchEnabled = false
                 torchButton.isEnabled = camera?.cameraInfo?.hasFlashUnit() == true
                 torchButton.text = if (torchButton.isEnabled) "چراغ خاموش" else "بدون فلاش"
