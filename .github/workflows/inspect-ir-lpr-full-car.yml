@@ -1,0 +1,59 @@
+name: Inspect official IR-LPR full-car training archive
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/inspect-ir-lpr-full-car.yml"
+      - "tools/inspect_ir_lpr_archive.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-full-car:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install archive inspection dependency
+        run: python -m pip install --upgrade gdown
+
+      - name: Download official IR-LPR full-car training archive
+        run: |
+          gdown 'https://drive.google.com/uc?id=1XtZ-XQ8ImNFf40D-bFqTm0UVFqNKhbLi' -O ir-lpr-full-car-train.zip
+          test -s ir-lpr-full-car-train.zip
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          p = Path("ir-lpr-full-car-train.zip")
+          print(f"Downloaded archive size: {p.stat().st_size} bytes")
+          if not zipfile.is_zipfile(p):
+              raise SystemExit("Downloaded file is not a ZIP archive; refusing to inspect it.")
+          with zipfile.ZipFile(p) as z:
+              bad = z.testzip()
+              if bad is not None:
+                  raise SystemExit(f"Corrupt ZIP member detected: {bad}")
+          print("ZIP integrity check passed.")
+          PY
+
+      - name: Inspect annotation structure without exposing plate values
+        run: |
+          python tools/inspect_ir_lpr_archive.py ir-lpr-full-car-train.zip --output ir-lpr-full-car-report.json
+          cat ir-lpr-full-car-report.json
+
+      - name: Upload privacy-safe structure report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ir-lpr-full-car-structure-report
+          path: ir-lpr-full-car-report.json
+          if-no-files-found: error
+          retention-days: 14
