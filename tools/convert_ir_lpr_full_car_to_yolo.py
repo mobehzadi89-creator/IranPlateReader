@@ -159,8 +159,10 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
                     raise ValueError("duplicate annotation identity")
                 used_names.add(stem)
                 image_target = output_images / f"{stem}{source_suffix}"
-                image_target.write_bytes(image_data)
                 label_target = output_labels / f"{stem}.txt"
+                if image_target.exists() or label_target.exists():
+                    raise ValueError("output file already exists; use an empty output directory")
+                image_target.write_bytes(image_data)
                 label_target.write_text(
                     "".join("0 " + " ".join(f"{v:.8f}" for v in box) + "\n" for box in boxes),
                     encoding="utf-8",
