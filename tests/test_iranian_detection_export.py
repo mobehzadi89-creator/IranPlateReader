@@ -17,7 +17,7 @@ class IranianDetectionExportTests(unittest.TestCase):
             with self.subTest(bbox=bbox), self.assertRaises(ValueError):
                 yolo_box(bbox)
 
-    def test_exports_image_label_and_class_map(self):
+    def test_rejects_unreviewed_candidate(self):\n        with tempfile.TemporaryDirectory() as temp:\n            root = Path(temp)\n            (root / "sample.jpg").write_bytes(b"image")\n            manifest = root / "annotations.jsonl"\n            manifest.write_text(json.dumps({\n                "image": "sample.jpg", "split": "train", "plate_type": "private",\n                "bbox": [0.1, 0.1, 0.5, 0.2],\n            }) + "\\n", encoding="utf-8")\n            with self.assertRaisesRegex(ValueError, "human-approved"):\n                export_manifest(manifest, root, root / "out")\n\n    def test_exports_image_label_and_class_map(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "images").mkdir()
@@ -26,7 +26,7 @@ class IranianDetectionExportTests(unittest.TestCase):
             record = {
                 "image": "images/sample.jpg", "split": "train",
                 "plate_type": "private", "bbox": [0.2, 0.1, 0.4, 0.6],
-                "plate_text": "12 ب 345 67",
+                "plate_text": "12 ب 345 67",\n                "review_required": False, "review_status": "approved",\n                "vehicle_group_id": "vehicle-1",
             }
             manifest.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
             output = root / "yolo"
