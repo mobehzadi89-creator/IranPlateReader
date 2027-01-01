@@ -60,7 +60,7 @@ def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority
                     raise ValueError(f"priority manifest line {line_no}: invalid image")
                 priority_order[rel] = line_no
         records.sort(key=lambda record: priority_order.get(
-            record["image"].removeprefix("images/"), float("inf")
+            record["source_image"], float("inf")
         ))
 
     payload = json.dumps(records, ensure_ascii=False).replace("</", "<\\/")
