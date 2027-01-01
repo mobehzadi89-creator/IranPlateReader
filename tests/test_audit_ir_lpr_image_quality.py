@@ -25,6 +25,15 @@ class ImageQualityAuditTests(unittest.TestCase):
             self.assertEqual(report["flag_counts"]["too_dark"], 2)
             self.assertEqual(report["flag_counts"]["exact_duplicate"], 1)
 
+    def test_normal_wide_plate_crop_is_not_flagged_as_small(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            Image.new("RGB", (107, 28), (120, 120, 120)).save(root / "plate.jpg")
+            manifest = root / "manifest.jsonl"
+            manifest.write_text(json.dumps({"image": "plate.jpg"}), encoding="utf-8")
+            report = audit_images(root, manifest)
+            self.assertNotIn("very_small", report["images"][0]["flags"])
+
     def test_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "images"
