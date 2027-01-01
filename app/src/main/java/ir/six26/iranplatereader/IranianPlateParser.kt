@@ -34,7 +34,7 @@ object IranianPlateParser {
             }
             when {
                 mapped.isLetterOrDigit() -> append(mapped)
-                mapped.isWhitespace() || mapped in "-–—|_./" -> append(' ')
+                else -> append(' ')
             }
         }
     }.replace(Regex("\\s+"), " ").trim()
