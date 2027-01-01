@@ -6,6 +6,9 @@ from pathlib import Path
 
 from PIL import Image
 
+from unittest.mock import patch
+
+from tools import convert_ir_lpr_full_car_to_yolo as converter
 from tools.convert_ir_lpr_full_car_to_yolo import _find_image, convert_archive
 
 
@@ -87,6 +90,25 @@ class FullCarConverterTests(unittest.TestCase):
                 zf.writestr("car.xml", xml)
             with self.assertRaisesRegex(ValueError, "outside image bounds"):
                 convert_archive(archive, root / "out", "train")
+
+    def test_builds_image_index_only_once_for_multiple_xml_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "multiple.zip"
+            xml = """<annotation><filename>car.jpg</filename>
+            <object><name>کل ناحیه پلاک</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>50</xmax><ymax>30</ymax></bndbox></object>
+            </annotation>"""
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("images/car.jpg", jpeg_bytes())
+                zf.writestr("images/van.jpg", jpeg_bytes())
+                zf.writestr("annotations/car.xml", xml)
+                zf.writestr("annotations/van.xml", xml.replace("car.jpg", "van.jpg"))
+            original = converter._build_image_index
+            with patch.object(converter, "_build_image_index", wraps=original) as build_index:
+                report = convert_archive(archive, root / "out", "train")
+            self.assertEqual(build_index.call_count, 1)
+            self.assertEqual(report["xml_files"], 2)
+            self.assertEqual(report["images_exported"], 2)
 
 
 if __name__ == "__main__":
