@@ -43,6 +43,14 @@ class IranianPlateParserTest {
     }
 
     @Test
+    fun unsupportedPunctuationCannotJoinSeparateDigitsIntoAPlateNumber() {
+        assertEquals(
+            emptyList<String>(),
+            IranianPlateParser.findCandidates("۱@۲ ب ۳۴۵ ۶۷")
+        )
+    }
+
+    @Test
     fun stabilizesOnlyAfterRepeatedFrames() {
         val stabilizer = PlateResultStabilizer(windowSize = 5, requiredMatches = 3)
         val plate = "12 ب 345 67"
