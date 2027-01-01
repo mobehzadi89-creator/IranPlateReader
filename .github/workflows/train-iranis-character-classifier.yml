@@ -1,6 +1,13 @@
 name: Train Iranis Persian character classifier
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/train-iranis-character-classifier.yml"
+      - "tools/train_iranis_character_classifier.py"
+      - "tools/prepare_iranis_character_dataset.py"
+      - "tools/iranis_character_classes.py"
   workflow_dispatch:
     inputs:
       epochs:
