@@ -36,8 +36,20 @@ def build_report(records: list[dict]) -> dict:
         by_type[plate_type] += 1
         chars[split].update(normalize(record["plate_text"]))
     all_chars = sorted(set().union(*(set(counter) for counter in chars.values())))
+    total_character_counts = Counter()
+    for split_counts in chars.values():
+        total_character_counts.update(split_counts)
+    rare_character_threshold = 20
     return {
         "total_samples": len(records),
+        "total_character_counts": {
+            char: total_character_counts[char] for char in all_chars
+        },
+        "rare_characters_below_threshold": {
+            char: total_character_counts[char]
+            for char in all_chars if total_character_counts[char] < rare_character_threshold
+        },
+        "rare_character_threshold": rare_character_threshold,
         "by_split": {key: by_split[key] for key in sorted(VALID_SPLITS)},
         "by_plate_type": dict(sorted(by_type.items())),
         "character_counts_by_split": {
