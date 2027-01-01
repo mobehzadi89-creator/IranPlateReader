@@ -130,14 +130,57 @@ def inspect_paths(paths: list[tuple[str, bytes | None]]) -> dict[str, Any]:
         if data is not None and Path(name).suffix.lower() in TEXT_SUFFIXES
     ]
     schemas = []
-    for ordinal, (name, data) in enumerate(annotation_files[:30], start=1):
+    aggregate = {
+        "xml_files_parsed": 0,
+        "xml_files_with_objects": 0,
+        "object_count_total": 0,
+        "object_name_lengths": Counter(),
+        "object_name_codepoints": set(),
+        "object_name_counts_by_class": Counter(),
+        "bbox_valid_count": 0,
+        "bbox_invalid_count": 0,
+    }
+    for ordinal, (name, data) in enumerate(annotation_files, start=1):
         schema = _schema_for_text(name, data)
-        # Keep a stable way to correlate a schema sample with the local archive
-        # without exposing potentially identifying filenames or plate strings.
-        schema["annotation_file_ordinal"] = ordinal
-        schemas.append(schema)
+        if Path(name).suffix.lower() == ".xml" and data is not None:
+            try:
+                root = ET.fromstring(data)
+                objects = root.findall(".//object")
+                aggregate["xml_files_parsed"] += 1
+                aggregate["xml_files_with_objects"] += bool(objects)
+                aggregate["object_count_total"] += len(objects)
+                for obj in objects:
+                    label = (obj.findtext("name") or "").strip()
+                    if label:
+                        aggregate["object_name_lengths"][len(label)] += 1
+                        aggregate["object_name_codepoints"].update(f"U+{ord(ch):04X}" for ch in label)
+                        aggregate["object_name_counts_by_class"][label] += 1
+                    box = obj.find("bndbox")
+                    try:
+                        coords = [float(box.findtext(k)) for k in ("xmin","ymin","xmax","ymax")]
+                        valid = coords[0] < coords[2] and coords[1] < coords[3]
+                    except (AttributeError, TypeError, ValueError):
+                        valid = False
+                    aggregate["bbox_valid_count" if valid else "bbox_invalid_count"] += 1
+            except ET.ParseError:
+                pass
+        if len(schemas) < 30 and data is not None:
+            schema["annotation_file_ordinal"] = ordinal
+            schemas.append(schema)
+    aggregate_report = {
+        "xml_files_parsed": aggregate["xml_files_parsed"],
+        "xml_files_with_objects": aggregate["xml_files_with_objects"],
+        "object_count_total": aggregate["object_count_total"],
+        "object_name_lengths": dict(sorted(aggregate["object_name_lengths"].items())),
+        "object_name_unicode_codepoints": sorted(aggregate["object_name_codepoints"]),
+        "object_class_count": len(aggregate["object_name_counts_by_class"]),
+        "object_class_frequencies": dict(sorted(aggregate["object_name_counts_by_class"].items())),
+        "bbox_valid_count": aggregate["bbox_valid_count"],
+        "bbox_invalid_count": aggregate["bbox_invalid_count"],
+    }
     return {
         "file_count": len(paths),
+        "annotation_aggregate": aggregate_report,
         "extension_counts": dict(sorted(extensions.items())),
         "annotation_file_count": sum(
             1 for name, _ in paths if Path(name).suffix.lower() in TEXT_SUFFIXES
