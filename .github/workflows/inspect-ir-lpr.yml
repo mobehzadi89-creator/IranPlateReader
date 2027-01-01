@@ -11,6 +11,7 @@ on:
       - "tools/create_ir_lpr_detection_review_template.py"
       - "tools/create_ir_lpr_local_review_package.py"
       - "tools/audit_ir_lpr_image_quality.py"
+      - "tools/prioritize_ir_lpr_review.py"
   workflow_dispatch:
 
 permissions:
@@ -65,6 +66,7 @@ jobs:
           PY
           python tools/convert_ir_lpr_xml_to_manifest.py ir-lpr-extracted --output ir-lpr-candidate-manifest.jsonl
           python tools/audit_ir_lpr_image_quality.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --output ir-lpr-image-quality-report.json
+          python tools/prioritize_ir_lpr_review.py ir-lpr-candidate-manifest.jsonl ir-lpr-image-quality-report.json --output ir-lpr-prioritized-review.jsonl --report ir-lpr-review-priority-report.json
           python tools/create_ir_lpr_detection_review_template.py ir-lpr-candidate-manifest.jsonl --output ir-lpr-detection-review.csv
           python tools/create_ir_lpr_local_review_package.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --output-dir ir-lpr-local-review
           zip -qr ir-lpr-local-review.zip ir-lpr-local-review ir-lpr-detection-review.csv
@@ -79,5 +81,7 @@ jobs:
             ir-lpr-archive-report.json
             ir-lpr-candidate-manifest.jsonl.report.json
             ir-lpr-image-quality-report.json
+            ir-lpr-prioritized-review.jsonl
+            ir-lpr-review-priority-report.json
           if-no-files-found: error
           retention-days: 7
