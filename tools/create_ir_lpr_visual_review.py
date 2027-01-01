@@ -26,12 +26,16 @@ def main() -> int:
     parser.add_argument("--per-group", type=int, default=6)
     args = parser.parse_args()
     rng = random.Random(args.seed)
+    rare_labels = {"ث", "ز", "ش", "پ"}
     groups = {"8 objects": [], "7 objects": [], "other counts": [], "special labels": []}
+    rare_groups = {label: [] for label in sorted(rare_labels)}
     for path in sorted(args.dataset_root.rglob("*.xml")):
         try:
             root = ET.parse(path).getroot()
             objects = root.findall(".//object")
             labels = [(obj.findtext("name") or "").strip() for obj in objects]
+            for label in rare_labels.intersection(labels):
+                rare_groups[label].append(path)
             if any(len(label) > 1 for label in labels):
                 groups["special labels"].append(path)
             elif len(objects) == 8:
@@ -42,6 +46,7 @@ def main() -> int:
                 groups["other counts"].append(path)
         except Exception:
             continue
+    groups.update({f"rare character {label}": paths for label, paths in rare_groups.items()})
     selected = []
     for name, paths in groups.items():
         rng.shuffle(paths)
