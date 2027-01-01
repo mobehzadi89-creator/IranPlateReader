@@ -66,13 +66,22 @@ class IranisCharacterClassifier(
                     val logits = result.get(OUTPUT_NAME).orElseThrow {
                         IllegalStateException("Model output '$OUTPUT_NAME' was not found")
                     }.value as Array<FloatArray>
+                    require(logits.size == 1) {
+                        "Unexpected model batch size: ${logits.size}; expected 1"
+                    }
                     val scores = logits[0]
                     require(scores.size == CLASS_NAMES.size) {
-                        "Unexpected model output size: ${scores.size}"
+                        "Unexpected model output size: ${scores.size}; expected ${CLASS_NAMES.size}"
+                    }
+                    require(scores.all { it.isFinite() }) {
+                        "Model returned non-finite class scores"
                     }
                     val maxLogit = scores.maxOrNull() ?: error("Model returned no scores")
                     val exp = scores.map { kotlin.math.exp((it - maxLogit).toDouble()) }
-                    val total = exp.sum().coerceAtLeast(1e-12)
+                    val total = exp.sum()
+                    require(total.isFinite() && total > 0.0) {
+                        "Model returned invalid probability scores"
+                    }
                     val bestIndex = scores.indices.maxByOrNull { scores[it] }
                         ?: error("Model returned no classes")
                     val className = CLASS_NAMES[bestIndex]
