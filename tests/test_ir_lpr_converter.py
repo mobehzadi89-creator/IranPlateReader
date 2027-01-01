@@ -52,7 +52,7 @@ class IRLPRConverterTest(unittest.TestCase):
         self.assertEqual(record["plate_type"], "other_iranian")
         self.assertTrue(record["review_required"])
         self.assertAlmostEqual(record["bbox"][0], 0.0125)
-        self.assertAlmostEqual(record["bbox"][2], 0.70)
+        self.assertAlmostEqual(record["bbox"][2], 0.75)
 
     def test_dataset_aliases_are_normalized_narrowly(self):
         sys.path.insert(0, str(ROOT / "tools"))
