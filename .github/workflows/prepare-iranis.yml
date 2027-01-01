@@ -1,0 +1,58 @@
+name: Validate and prepare Iranis character dataset
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/prepare-iranis.yml"
+      - "tools/prepare_iranis_character_dataset.py"
+      - "tools/iranis_character_classes.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download public Iranis archive
+        run: |
+          curl -L --fail --retry 3 --retry-delay 5 \
+            "https://raw.githubusercontent.com/alitourani/Iranis-dataset/master/Iranis%20Dataset%20Files.zip" \
+            -o iranis.zip
+          python -c "import zipfile; z=zipfile.ZipFile('iranis.zip'); assert z.testzip() is None"
+      - name: Extract with verified Persian class mapping
+        run: |
+          python tools/prepare_iranis_character_dataset.py iranis.zip --output /tmp/iranis-prepared
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('/tmp/iranis-prepared/labels.json').read_text(encoding='utf-8'))
+          total = sum(item['images'] for item in report['classes'].values())
+          assert len(report['classes']) == 28, report
+          assert total == 83844, total
+          assert report['classes']['PwD']['label'] == '<PWD>'
+          Path('iranis-preparation-report.json').write_text(
+              json.dumps({'classes': len(report['classes']), 'images': total,
+                          'class_counts': {k: v['images'] for k, v in report['classes'].items()},
+                          'mapping_verified': True}, ensure_ascii=False, indent=2) + '\\n',
+              encoding='utf-8')
+          print('Verified classes:', len(report['classes']), 'images:', total)
+          PY
+      - name: Remove private image copies from runner
+        if: always()
+        run: rm -rf /tmp/iranis-prepared iranis.zip
+      - name: Upload aggregate report only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iranis-preparation-report
+          path: iranis-preparation-report.json
+          retention-days: 7
