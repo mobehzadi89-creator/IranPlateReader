@@ -10,7 +10,11 @@ package ir.six26.iranplatereader
 object CharacterImagePreprocessor {
     fun toNormalizedGrayscale(argbPixels: IntArray, width: Int, height: Int): FloatArray {
         require(width > 0 && height > 0) { "Image dimensions must be positive" }
-        require(argbPixels.size == width * height) {
+        val expectedPixelCount = width.toLong() * height.toLong()
+        require(expectedPixelCount <= Int.MAX_VALUE.toLong()) {
+            "Image dimensions exceed the supported pixel count"
+        }
+        require(argbPixels.size.toLong() == expectedPixelCount) {
             "Pixel count ${argbPixels.size} does not match image dimensions ${width}x${height}"
         }
 
