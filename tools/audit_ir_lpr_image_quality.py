@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageStat
@@ -14,7 +13,6 @@ from PIL import Image, ImageFilter, ImageStat
 def audit_images(root: Path, manifest_path: Path) -> dict:
     seen_hashes: dict[str, str] = {}
     rows = []
-    missing = 0
     for line_no, line in enumerate(manifest_path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -26,7 +24,6 @@ def audit_images(root: Path, manifest_path: Path) -> dict:
         if root.resolve() not in path.parents:
             raise ValueError(f"manifest line {line_no}: image path escapes dataset root")
         if not path.is_file():
-            missing += 1
             rows.append({"image": rel, "status": "missing"})
             continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -39,7 +36,6 @@ def audit_images(root: Path, manifest_path: Path) -> dict:
                 stat = ImageStat.Stat(image)
                 brightness = float(stat.mean[0])
                 contrast = float(stat.stddev[0])
-                # Variance of a 3x3 Laplacian is a useful blur signal, not a verdict.
                 lap = image.filter(ImageFilter.Kernel(
                     (3, 3), [-1, -1, -1, -1, 8, -1, -1, -1, -1], scale=1
                 ))
@@ -48,7 +44,8 @@ def audit_images(root: Path, manifest_path: Path) -> dict:
             rows.append({"image": rel, "status": "unreadable", "error": type(exc).__name__})
             continue
         flags = []
-        if min(width, height) < 48:
+        # Plate crops are intentionally wide and short; do not use min(width, height).
+        if width < 80 or height < 20 or width * height < 2000:
             flags.append("very_small")
         if brightness < 35:
             flags.append("too_dark")
@@ -73,7 +70,7 @@ def audit_images(root: Path, manifest_path: Path) -> dict:
             flag_counts[flag] = flag_counts.get(flag, 0) + 1
     return {
         "image_count": len(rows), "readable_count": len(valid),
-        "missing_count": missing,
+        "missing_count": sum(r["status"] == "missing" for r in rows),
         "unreadable_count": sum(r["status"] == "unreadable" for r in rows),
         "flag_counts": dict(sorted(flag_counts.items())),
         "thresholds_are_heuristics": True,
