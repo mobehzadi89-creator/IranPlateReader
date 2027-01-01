@@ -27,6 +27,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--padding", type=float, default=0.04,
                         help="Fractional padding around the annotated box (default: 0.04)")
+    parser.add_argument("--include-partial-review", action="store_true",
+                        help="Also export seven-character partial_review records; keep them out of full-plate training.")
     args = parser.parse_args()
 
     if not 0 <= args.padding <= 0.5:
@@ -37,6 +39,7 @@ def main() -> int:
     root = (args.dataset_root or args.manifest.parent).resolve()
     args.output.mkdir(parents=True, exist_ok=True)
     exported = 0
+    skipped_partial = 0
     errors: list[str] = []
 
     with args.manifest.open("r", encoding="utf-8") as handle:
@@ -49,6 +52,16 @@ def main() -> int:
                 x, y, width, height = item["bbox"]
                 label = item["plate_text"]
                 split = item["split"]
+                annotation_status = item.get("annotation_status", "complete")
+                if annotation_status == "partial_review" and not args.include_partial_review:
+                    skipped_partial += 1
+                    continue
+                if annotation_status not in {"complete", "partial_review"}:
+                    raise ValueError("invalid annotation_status")
+                if annotation_status == "complete" and len(label) != 8:
+                    raise ValueError("complete plate label must contain exactly 8 characters")
+                if annotation_status == "partial_review" and len(label) != 7:
+                    raise ValueError("partial_review label must contain exactly 7 characters")
                 if not isinstance(image_rel, str) or Path(image_rel).is_absolute() or ".." in Path(image_rel).parts:
                     raise ValueError("unsafe image path")
                 if not isinstance(label, str) or not label.strip():
@@ -90,6 +103,7 @@ def main() -> int:
         print(f"Exported {exported} crop(s), with {len(errors)} error(s).")
         return 1
     print(f"Exported {exported} Iranian plate crop(s) into {args.output}.")
+    print(f"Skipped {skipped_partial} partial_review record(s).")
     print("Review every crop and transcription before using them for model training.")
     return 0
 
