@@ -46,7 +46,6 @@ class IranianPlateCropExportTest(unittest.TestCase):
         self.assertFalse((self.output / "validation").exists())
         self.assertIn("Skipped 1 partial_review record(s)", result.stdout)
 
-
     def test_unreviewed_candidates_are_blocked_without_explicit_opt_in(self):
         records = [
             {"image": "plate.jpg", "split": "train", "plate_text": "12B34567",
@@ -54,7 +53,7 @@ class IranianPlateCropExportTest(unittest.TestCase):
              "bbox": [0.05, 0.1, 0.9, 0.8]},
         ]
         self.manifest.write_text(
-            "".join(json.dumps(item, ensure_ascii=False) + "\\n" for item in records),
+            "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in records),
             encoding="utf-8",
         )
         result = self.run_exporter()
