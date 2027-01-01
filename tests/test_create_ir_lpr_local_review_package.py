@@ -21,7 +21,7 @@ class LocalReviewPackageTests(unittest.TestCase):
             }) + "\n", encoding="utf-8")
             output = root / "package"
             self.assertEqual(build_package(source, manifest, output), 1)
-            self.assertTrue((output / "images/sub/plate.jpg").is_file())
+            self.assertIn("data:image/jpeg;base64,", (output / "index.html").read_text(encoding="utf-8"))
             html = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn("بازبینی کادر پلاک", html)
             self.assertIn('id="overlay"', html)
@@ -50,7 +50,7 @@ class LocalReviewPackageTests(unittest.TestCase):
             output = root / "package"
             self.assertEqual(build_package(source, manifest, output, priority), 2)
             html = (output / "index.html").read_text(encoding="utf-8")
-            self.assertLess(html.index("images/second.jpg"), html.index("images/first.jpg"))
+            self.assertLess(html.index('"source_image": "second.jpg"'), html.index('"source_image": "first.jpg"'))
             self.assertIn('"source_image": "second.jpg"', html)
             self.assertIn("[r.source_image,d.approved", html)
             self.assertIn("decisions.set(r.source_image", html)
@@ -73,12 +73,12 @@ class LocalReviewPackageTests(unittest.TestCase):
             output = root / "batch"
             self.assertEqual(build_package(source, manifest, output, priority, 1, 1), 1)
             html = (output / "index.html").read_text(encoding="utf-8")
-            self.assertIn("images/b.jpg", html)
-            self.assertNotIn("images/a.jpg", html)
-            self.assertNotIn("images/c.jpg", html)
-            self.assertTrue((output / "images/b.jpg").is_file())
-            self.assertFalse((output / "images/a.jpg").exists())
-            self.assertFalse((output / "images/c.jpg").exists())
+            self.assertIn('"source_image": "b.jpg"', html)
+            self.assertNotIn('"source_image": "a.jpg"', html)
+            self.assertNotIn('"source_image": "c.jpg"', html)
+            self.assertIn("data:image/jpeg;base64,", html)
+            self.assertNotIn('"source_image": "a.jpg"', html)
+            self.assertNotIn('"source_image": "c.jpg"', html)
 
     def test_rejects_empty_review_batch(self):
         with tempfile.TemporaryDirectory() as temp:
