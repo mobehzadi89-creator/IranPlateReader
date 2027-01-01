@@ -61,7 +61,7 @@ jobs:
               archive.extractall("ir-lpr-extracted")
           PY
           python tools/convert_ir_lpr_xml_to_manifest.py ir-lpr-extracted --output ir-lpr-candidate-manifest.jsonl
-          # Render only a small visual QA sheet; do not publish the manifest.
+          # Visual QA stays on the ephemeral runner; plate images must not be uploaded.
           python tools/create_ir_lpr_visual_review.py ir-lpr-extracted --output ir-lpr-visual-review.jpg
           rm -f ir-lpr-candidate-manifest.jsonl
 
@@ -72,6 +72,5 @@ jobs:
           path: |
             ir-lpr-archive-report.json
             ir-lpr-candidate-manifest.jsonl.report.json
-            ir-lpr-visual-review.jpg
           if-no-files-found: error
           retention-days: 7
