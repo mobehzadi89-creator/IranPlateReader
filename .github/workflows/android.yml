@@ -50,6 +50,20 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
+      - name: Download trained Iranis character model
+        uses: actions/download-artifact@v4
+        with:
+          name: iranis-character-classifier
+          path: /tmp/iranis-model
+          run-id: 53155397049
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install model asset
+        run: |
+          mkdir -p app/src/main/assets
+          test -s /tmp/iranis-model/iranis-character-cnn.onnx
+          cp /tmp/iranis-model/iranis-character-cnn.onnx app/src/main/assets/iranis-character-cnn.onnx
+
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
