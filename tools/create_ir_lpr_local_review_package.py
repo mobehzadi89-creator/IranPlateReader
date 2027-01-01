@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from html import escape
 
 
-def build_package(dataset_root: Path, manifest: Path, output_dir: Path) -> int:
+def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority_manifest: Path | None = None) -> int:
     root = dataset_root.resolve()
     if not root.is_dir():
         raise ValueError("dataset root is not a directory")
@@ -47,6 +47,21 @@ def build_package(dataset_root: Path, manifest: Path, output_dir: Path) -> int:
             seen.add(rel)
     if not records:
         raise ValueError("manifest is empty")
+
+    if priority_manifest is not None:
+        priority_order = {}
+        with priority_manifest.open(encoding="utf-8") as handle:
+            for line_no, line in enumerate(handle, 1):
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                rel = item.get("image") if isinstance(item, dict) else None
+                if not isinstance(rel, str) or not rel:
+                    raise ValueError(f"priority manifest line {line_no}: invalid image")
+                priority_order[rel] = line_no
+        records.sort(key=lambda record: priority_order.get(
+            record["image"].removeprefix("images/"), float("inf")
+        ))
 
     payload = json.dumps(records, ensure_ascii=False).replace("</", "<\\/")
     page = """<!doctype html>
@@ -89,9 +104,10 @@ def main() -> int:
     parser.add_argument("dataset_root", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--priority-manifest", type=Path)
     args = parser.parse_args()
     try:
-        count = build_package(args.dataset_root, args.manifest, args.output_dir)
+        count = build_package(args.dataset_root, args.manifest, args.output_dir, args.priority_manifest)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(f"Built offline visual review package for {count} images at {args.output_dir}")
