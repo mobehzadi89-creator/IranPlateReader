@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/inspect-ir-lpr-full-car.yml"
       - "tools/inspect_ir_lpr_archive.py"
+      - "tools/convert_ir_lpr_full_car_to_yolo.py"
   workflow_dispatch:
 
 permissions:
@@ -49,6 +50,11 @@ jobs:
         run: |
           python tools/inspect_ir_lpr_archive.py ir-lpr-full-car-train.zip --output ir-lpr-full-car-report.json
           cat ir-lpr-full-car-report.json
+
+      - name: Validate YOLO conversion against the real archive
+        run: |
+          python tools/convert_ir_lpr_full_car_to_yolo.py ir-lpr-full-car-train.zip --split train --output /tmp/ir-lpr-yolo-check
+          cat /tmp/ir-lpr-yolo-check/ir_lpr_train_conversion_report.json
 
       - name: Upload privacy-safe structure report
         uses: actions/upload-artifact@v4
