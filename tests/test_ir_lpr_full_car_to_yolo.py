@@ -1,3 +1,4 @@
+import hashlib
 import io
 import tempfile
 import unittest
@@ -109,6 +110,29 @@ class FullCarConverterTests(unittest.TestCase):
             self.assertEqual(build_index.call_count, 1)
             self.assertEqual(report["xml_files"], 2)
             self.assertEqual(report["images_exported"], 2)
+
+    def test_refuses_to_overwrite_existing_conversion_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "sample.zip"
+            xml_member = "annotations/car.xml"
+            xml = """<annotation><filename>car.jpg</filename>
+            <object><name>کل ناحیه پلاک</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>50</xmax><ymax>30</ymax></bndbox></object>
+            </annotation>"""
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("images/car.jpg", jpeg_bytes())
+                zf.writestr(xml_member, xml)
+            output = root / "out"
+            stem = "ir_lpr_" + hashlib.sha256(xml_member.encode("utf-8")).hexdigest()[:12]
+            image_dir = output / "images" / "train"
+            label_dir = output / "labels" / "train"
+            image_dir.mkdir(parents=True)
+            label_dir.mkdir(parents=True)
+            existing_label = label_dir / f"{stem}.txt"
+            existing_label.write_text("keep-me", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "output file already exists"):
+                convert_archive(archive, output, "train")
+            self.assertEqual(existing_label.read_text(encoding="utf-8"), "keep-me")
 
 
 if __name__ == "__main__":
