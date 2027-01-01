@@ -28,49 +28,68 @@ def _safe_member(name: str) -> str:
     return path.as_posix()
 
 
-def _find_image(zf: zipfile.ZipFile, xml_member: str, filename: str) -> str:
+def _build_image_index(zf: zipfile.ZipFile) -> dict[str, dict[str, list[str]]]:
+    """Index archive image paths once; rebuilding this for every XML is prohibitively slow."""
+    image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    index: dict[str, dict[str, list[str]]] = {
+        "exact": {}, "casefold": {}, "basename": {}, "stem": {},
+    }
+    for info in zf.infolist():
+        if info.is_dir():
+            continue
+        member = info.filename
+        suffix = PurePosixPath(member).suffix.casefold()
+        if suffix not in image_suffixes:
+            continue
+        index["exact"].setdefault(member, []).append(member)
+        index["casefold"].setdefault(member.casefold(), []).append(member)
+        index["basename"].setdefault(PurePosixPath(member).name.casefold(), []).append(member)
+        index["stem"].setdefault(PurePosixPath(member).stem.casefold(), []).append(member)
+    return index
+
+
+def _unique_match(matches: list[str], ambiguity: str) -> str | None:
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise ValueError(ambiguity)
+    return None
+
+
+def _find_image(
+    zf: zipfile.ZipFile, xml_member: str, filename: str,
+    image_index: dict[str, dict[str, list[str]]] | None = None,
+) -> str:
     filename = _safe_member(filename)
-    members = [i.filename for i in zf.infolist() if not i.is_dir()]
-    by_casefold: dict[str, list[str]] = {}
-    for member in members:
-        by_casefold.setdefault(member.casefold(), []).append(member)
+    index = image_index if image_index is not None else _build_image_index(zf)
     same_dir = str(PurePosixPath(xml_member).parent / filename)
-    if same_dir in members:
-        return same_dir
-    same_dir_matches = by_casefold.get(same_dir.casefold(), [])
-    if len(same_dir_matches) == 1:
-        return same_dir_matches[0]
-    if len(same_dir_matches) > 1:
-        raise ValueError("image path is ambiguous by case-insensitive match")
+    exact = _unique_match(index["exact"].get(same_dir, []), "image path is ambiguous")
+    if exact:
+        return exact
+    same_dir_match = _unique_match(
+        index["casefold"].get(same_dir.casefold(), []),
+        "image path is ambiguous by case-insensitive match",
+    )
+    if same_dir_match:
+        return same_dir_match
 
     wanted_name = PurePosixPath(filename).name.casefold()
-    basename_matches = [m for m in members if PurePosixPath(m).name.casefold() == wanted_name]
-    if len(basename_matches) == 1:
-        return basename_matches[0]
-    if len(basename_matches) > 1:
-        raise ValueError("image basename is ambiguous in archive")
+    basename_match = _unique_match(
+        index["basename"].get(wanted_name, []), "image basename is ambiguous in archive"
+    )
+    if basename_match:
+        return basename_match
 
     # Some VOC exports store a path or extension in <filename> that differs
     # from the actual archive member. Fall back to the annotation's basename
     # without extension, but accept only a unique image file.
     wanted_stem = PurePosixPath(filename).stem.casefold()
-    image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
-    stem_matches = [
-        m for m in members
-        if PurePosixPath(m).suffix.casefold() in image_suffixes
-        and PurePosixPath(m).stem.casefold() == wanted_stem
-    ]
+    stem_matches = index["stem"].get(wanted_stem, [])
     if not stem_matches:
-        xml_stem = PurePosixPath(xml_member).stem.casefold()
-        stem_matches = [
-            m for m in members
-            if PurePosixPath(m).suffix.casefold() in image_suffixes
-            and PurePosixPath(m).stem.casefold() == xml_stem
-        ]
-    if len(stem_matches) == 1:
-        return stem_matches[0]
-    if len(stem_matches) > 1:
-        raise ValueError("image stem is ambiguous in archive")
+        stem_matches = index["stem"].get(PurePosixPath(xml_member).stem.casefold(), [])
+    stem_match = _unique_match(stem_matches, "image stem is ambiguous in archive")
+    if stem_match:
+        return stem_match
     raise ValueError("image referenced by XML is missing from archive")
 
 
@@ -117,6 +136,7 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
         xmls = [i for i in infos if PurePosixPath(i.filename).suffix.lower() == ".xml"]
         if not xmls:
             raise ValueError("archive contains no XML annotations")
+        image_index = _build_image_index(zf)
         for info in xmls:
             xml_count += 1
             try:
@@ -124,7 +144,7 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
                 filename = root.findtext("filename")
                 if not filename:
                     raise ValueError("missing filename")
-                image_member = _find_image(zf, info.filename, filename)
+                image_member = _find_image(zf, info.filename, filename, image_index)
                 image_data = zf.read(image_member)
                 _, _, boxes = _plate_boxes(root, image_data)
                 if not boxes:
