@@ -1,0 +1,50 @@
+name: Train Iranis Persian character classifier
+
+on:
+  workflow_dispatch:
+    inputs:
+      epochs:
+        description: Training epochs
+        required: true
+        default: "12"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  train-character-classifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install Pillow numpy
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Download and validate Iranis archive
+        run: |
+          curl -L --fail --retry 3 --retry-delay 5 \
+            "https://raw.githubusercontent.com/alitourani/Iranis-dataset/master/Iranis%20Dataset%20Files.zip" -o iranis.zip
+          python -c "import zipfile; z=zipfile.ZipFile('iranis.zip'); assert z.testzip() is None"
+      - name: Prepare private training data
+        run: python tools/prepare_iranis_character_dataset.py iranis.zip --output /tmp/iranis-data
+      - name: Train and evaluate character classifier
+        run: |
+          python tools/train_iranis_character_classifier.py /tmp/iranis-data \
+            --output /tmp/iranis-character-cnn.pt --epochs "${{ inputs.epochs }}" --batch-size 128
+      - name: Upload model and evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: iranis-character-classifier
+          path: |
+            /tmp/iranis-character-cnn.pt
+            /tmp/iranis-character-cnn.report.json
+          retention-days: 7
+      - name: Remove source dataset
+        if: always()
+        run: rm -rf /tmp/iranis-data iranis.zip
