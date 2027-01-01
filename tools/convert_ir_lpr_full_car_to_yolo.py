@@ -115,6 +115,8 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
     with zipfile.ZipFile(archive_path) as zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
         xmls = [i for i in infos if PurePosixPath(i.filename).suffix.lower() == ".xml"]
+        if not xmls:
+            raise ValueError("archive contains no XML annotations")
         for info in xmls:
             xml_count += 1
             try:
