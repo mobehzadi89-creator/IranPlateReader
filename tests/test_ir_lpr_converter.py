@@ -59,7 +59,24 @@ class IRLPRConverterTest(unittest.TestCase):
         from convert_ir_lpr_xml_to_manifest import normalize_label
         self.assertEqual(normalize_label("الف"), "ا")
         self.assertEqual(normalize_label("ه\u200d"), "ه")
-        self.assertEqual(normalize_label("ژ (معلولین و جانبازان)"), "ژ")
+        with self.assertRaises(ValueError):
+            normalize_label("ژ (معلولین و جانبازان)")
+
+
+    def test_seven_character_annotation_is_kept_as_partial_review(self):
+        xml_path = self.root / "plate.xml"
+        xml = xml_path.read_text(encoding="utf-8")
+        # Remove one complete object while keeping the remaining seven boxes.
+        start = xml.find("<object>")
+        end = xml.find("</object>", start) + len("</object>")
+        xml_path.write_text(xml[:start] + xml[end:], encoding="utf-8")
+        result = self.run_converter()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        record = json.loads(self.output.read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual(record["annotated_character_count"], 7)
+        self.assertEqual(record["annotation_status"], "partial_review")
+        report = json.loads(self.output.with_suffix(".jsonl.report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["annotation_status_counts"]["partial_review"], 1)
 
     def test_unknown_or_multi_character_label_is_rejected(self):
         sys.path.insert(0, str(ROOT / "tools"))
