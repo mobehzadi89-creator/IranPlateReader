@@ -6,7 +6,6 @@ on:
     paths:
       - ".github/workflows/inspect-ir-lpr-full-car.yml"
       - "tools/inspect_ir_lpr_archive.py"
-      - "tools/convert_ir_lpr_full_car_to_yolo.py"
   workflow_dispatch:
 
 permissions:
