@@ -28,7 +28,7 @@ jobs:
 
       - name: Download official IR-LPR plate-crop training archive
         run: |
-          gdown --id 1ubkg7E2vGEOqS4K_quwf9Vl-i8IVpklM -O ir-lpr-plate-train.zip
+          gdown 'https://drive.google.com/uc?id=1ubkg7E2vGEOqS4K_quwf9Vl-i8IVpklM' -O ir-lpr-plate-train.zip
           test -s ir-lpr-plate-train.zip
           python - <<'PY'
           from pathlib import Path
