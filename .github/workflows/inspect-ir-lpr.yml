@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - ".github/workflows/inspect-ir-lpr.yml"
+      - "tools/inspect_ir_lpr_archive.py"
   workflow_dispatch:
 
 permissions:
