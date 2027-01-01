@@ -14,7 +14,11 @@ from pathlib import Path, PurePosixPath
 from html import escape
 
 
-def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority_manifest: Path | None = None) -> int:
+def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority_manifest: Path | None = None, start_index: int = 0, limit: int | None = None) -> int:
+    if start_index < 0:
+        raise ValueError("start_index must be zero or greater")
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least one")
     root = dataset_root.resolve()
     if not root.is_dir():
         raise ValueError("dataset root is not a directory")
@@ -63,6 +67,19 @@ def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority
             record["source_image"], float("inf")
         ))
 
+    selected = records[start_index:] if limit is None else records[start_index:start_index + limit]
+    if not selected:
+        raise ValueError("requested review batch is empty")
+    selected_paths = {record["image"] for record in selected}
+    for record in records:
+        if record["image"] not in selected_paths:
+            (output_dir / record["image"]).unlink(missing_ok=True)
+    for directory in sorted((p for p in image_dir.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+    records = selected
     payload = json.dumps(records, ensure_ascii=False).replace("</", "<\\/")
     page = """<!doctype html>
 <html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -105,9 +122,11 @@ def main() -> int:
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--priority-manifest", type=Path)
+    parser.add_argument("--start-index", type=int, default=0, help="zero-based starting candidate in priority order")
+    parser.add_argument("--limit", type=int, help="maximum number of images in this review batch")
     args = parser.parse_args()
     try:
-        count = build_package(args.dataset_root, args.manifest, args.output_dir, args.priority_manifest)
+        count = build_package(args.dataset_root, args.manifest, args.output_dir, args.priority_manifest, args.start_index, args.limit)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(f"Built offline visual review package for {count} images at {args.output_dir}")
