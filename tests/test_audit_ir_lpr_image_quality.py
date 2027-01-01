@@ -17,7 +17,7 @@ class ImageQualityAuditTests(unittest.TestCase):
             manifest = root / "manifest.jsonl"
             manifest.write_text(
                 json.dumps({"image": "a.jpg"}) + "\n" +
-                json.dumps({"image": "b.jpg"}) + "\\n", encoding="utf-8"
+                json.dumps({"image": "b.jpg"}) + "\n", encoding="utf-8"
             )
             report = audit_images(root, manifest)
             self.assertEqual(report["image_count"], 2)
