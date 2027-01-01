@@ -68,7 +68,7 @@ jobs:
           python tools/audit_ir_lpr_image_quality.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --output ir-lpr-image-quality-report.json
           python tools/prioritize_ir_lpr_review.py ir-lpr-candidate-manifest.jsonl ir-lpr-image-quality-report.json --output ir-lpr-prioritized-review.jsonl --report ir-lpr-review-priority-report.json
           python tools/create_ir_lpr_detection_review_template.py ir-lpr-candidate-manifest.jsonl --output ir-lpr-detection-review.csv
-          python tools/create_ir_lpr_local_review_package.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --output-dir ir-lpr-local-review
+          python tools/create_ir_lpr_local_review_package.py ir-lpr-extracted ir-lpr-candidate-manifest.jsonl --priority-manifest ir-lpr-prioritized-review.jsonl --output-dir ir-lpr-local-review
           zip -qr ir-lpr-local-review.zip ir-lpr-local-review ir-lpr-detection-review.csv
           rm -rf ir-lpr-extracted ir-lpr-local-review ir-lpr-plate-train.zip ir-lpr-candidate-manifest.jsonl
 
