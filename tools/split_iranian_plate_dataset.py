@@ -11,7 +11,7 @@ import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def stable_bucket(group_id: str, seed: str) -> float:
@@ -56,8 +56,13 @@ def main() -> int:
                 if not isinstance(group_id, str) or not group_id.strip():
                     raise ValueError("vehicle_group_id is required")
                 image = item.get("image")
-                if not isinstance(image, str) or not image:
+                if not isinstance(image, str) or not image.strip():
                     raise ValueError("image path is required")
+                image_path = PurePosixPath(image.replace("\\", "/"))
+                if image_path.is_absolute() or ".." in image_path.parts:
+                    raise ValueError("image path must be relative and stay inside the dataset")
+                if image != image.strip():
+                    raise ValueError("image path must not have surrounding whitespace")
                 if image in groups:
                     raise ValueError(f"duplicate image path: {image}")
                 groups[image] = group_id
