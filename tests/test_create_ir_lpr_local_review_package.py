@@ -29,6 +29,29 @@ class LocalReviewPackageTests(unittest.TestCase):
             self.assertIn("ir-lpr-detection-review.csv", html)
             self.assertNotIn("plate_text", html)
 
+
+    def test_priority_manifest_controls_review_order(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "dataset"
+            source.mkdir()
+            for name in ("first.jpg", "second.jpg"):
+                Image.new("RGB", (40, 20), "white").save(source / name)
+            manifest = root / "manifest.jsonl"
+            manifest.write_text(
+                json.dumps({"image": "first.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]}) + "\\n" +
+                json.dumps({"image": "second.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]}) + "\\n",
+                encoding="utf-8")
+            priority = root / "priority.jsonl"
+            priority.write_text(
+                json.dumps({"image": "second.jpg", "review_priority": "high"}) + "\\n" +
+                json.dumps({"image": "first.jpg", "review_priority": "normal"}) + "\\n",
+                encoding="utf-8")
+            output = root / "package"
+            self.assertEqual(build_package(source, manifest, output, priority), 2)
+            html = (output / "index.html").read_text(encoding="utf-8")
+            self.assertLess(html.index("images/second.jpg"), html.index("images/first.jpg"))
+
     def test_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
