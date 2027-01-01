@@ -1,10 +1,18 @@
-import json
+import io
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
+from PIL import Image
+
 from tools.convert_ir_lpr_full_car_to_yolo import convert_archive
+
+
+def jpeg_bytes(width=100, height=50):
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), "white").save(buffer, format="JPEG")
+    return buffer.getvalue()
 
 
 class FullCarConverterTests(unittest.TestCase):
@@ -12,12 +20,12 @@ class FullCarConverterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             archive = root / "sample.zip"
-            xml = """<annotation><filename>car.jpg</filename><size><width>100</width><height>50</height></size>
+            xml = """<annotation><filename>car.jpg</filename>
             <object><name>کل ناحیه پلاک</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>50</xmax><ymax>30</ymax></bndbox></object>
             <object><name>الف</name><bndbox><xmin>12</xmin><ymin>12</ymin><xmax>20</xmax><ymax>25</ymax></bndbox></object>
             </annotation>"""
             with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("images/car.jpg", b"fake-jpeg")
+                zf.writestr("images/car.jpg", jpeg_bytes())
                 zf.writestr("annotations/car.xml", xml)
             output = root / "out"
             report = convert_archive(archive, output, "train")
@@ -34,7 +42,7 @@ class FullCarConverterTests(unittest.TestCase):
             <object><name>کل ناحیه پلاک</name><bndbox><xmin>10</xmin><ymin>10</ymin><xmax>120</xmax><ymax>30</ymax></bndbox></object>
             </annotation>"""
             with zipfile.ZipFile(archive, "w") as zf:
-                zf.writestr("car.jpg", b"fake")
+                zf.writestr("car.jpg", jpeg_bytes())
                 zf.writestr("car.xml", xml)
             with self.assertRaisesRegex(ValueError, "outside image bounds"):
                 convert_archive(archive, root / "out", "train")
