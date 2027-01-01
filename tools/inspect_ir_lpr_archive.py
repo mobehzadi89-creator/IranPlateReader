@@ -84,6 +84,34 @@ def _schema_for_text(name: str, data: bytes) -> dict[str, Any]:
             root = ET.fromstring(sample)
             result["root_tag"] = root.tag
             result["child_tags"] = sorted({child.tag for child in list(root)})[:80]
+            result["nested_schema"] = {
+                child.tag: sorted({grandchild.tag for grandchild in list(child)})[:80]
+                for child in list(root) if list(child)
+            }
+            objects = root.findall(".//object")
+            result["object_count"] = len(objects)
+            if objects:
+                result["object_child_tags"] = sorted({
+                    child.tag for obj in objects for child in list(obj)
+                })[:80]
+                result["object_grandchild_tags"] = sorted({
+                    grandchild.tag for obj in objects for child in list(obj)
+                    for grandchild in list(child)
+                })[:80]
+                # Report only label-field lengths and Unicode code points, never values.
+                text_stats = {}
+                for tag in ("name", "label", "plate", "plate_text", "text"):
+                    values = [(node.text or "").strip() for node in root.findall(f".//{tag}")]
+                    values = [value for value in values if value]
+                    if values:
+                        chars = sorted({f"U+{ord(ch):04X}" for value in values for ch in value})
+                        text_stats[tag] = {
+                            "nonempty_count": len(values),
+                            "min_length": min(map(len, values)),
+                            "max_length": max(map(len, values)),
+                            "unicode_codepoints": chars[:100],
+                        }
+                result["text_field_stats"] = text_stats
         except ET.ParseError:
             result["parseable"] = False
     elif suffix == ".txt":
