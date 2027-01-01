@@ -106,7 +106,7 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
                     shutil.copyfileobj(src, dst)
                 label_target = output_labels / f"{stem}.txt"
                 label_target.write_text(
-                    "".join("0 " + " ".join(f"{v:.8f}" for v in box) + "\\n" for box in boxes),
+                    "".join("0 " + " ".join(f"{v:.8f}" for v in box) + "\n" for box in boxes),
                     encoding="utf-8",
                 )
                 image_count += 1
@@ -130,7 +130,7 @@ def main() -> int:
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
         parser.error(str(exc))
     (args.output / f"ir_lpr_{args.split}_conversion_report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
     return 0
 
