@@ -46,6 +46,16 @@ class FullCarConverterTests(unittest.TestCase):
                     _find_image(zf, "Annotations/vehicle.xml", "missing/path/vehicle_01.jpg"),
                 )
 
+    def test_rejects_ambiguous_case_insensitive_same_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "case-ambiguous.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("Photos/Car.jpg", jpeg_bytes())
+                zf.writestr("photos/car.JPG", jpeg_bytes())
+            with zipfile.ZipFile(archive) as zf:
+                with self.assertRaisesRegex(ValueError, "path is ambiguous"):
+                    _find_image(zf, "Photos", "car.jpg")
+
     def test_rejects_ambiguous_image_basename(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "ambiguous.zip"
