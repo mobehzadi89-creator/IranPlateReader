@@ -104,7 +104,15 @@ class MainActivity : AppCompatActivity() {
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             analysis.setAnalyzer(cameraExecutor) { proxy ->
-                val mediaImage = proxy.image
+                val mediaImage = try {
+                    proxy.image
+                } catch (error: Exception) {
+                    proxy.close()
+                    runOnUiThread {
+                        resultView.text = "خطا در دریافت فریم دوربین: ${error.localizedMessage ?: "خطای ناشناخته"}"
+                    }
+                    return@setAnalyzer
+                }
                 if (mediaImage == null || !processing.compareAndSet(false, true)) {
                     proxy.close()
                     return@setAnalyzer
