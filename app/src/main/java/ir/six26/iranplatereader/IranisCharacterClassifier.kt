@@ -2,7 +2,6 @@ package ir.six26.iranplatereader
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -47,14 +46,11 @@ class IranisCharacterClassifier(
         try {
             val pixels = IntArray(INPUT_WIDTH * INPUT_HEIGHT)
             resized.getPixels(pixels, 0, INPUT_WIDTH, 0, 0, INPUT_WIDTH, INPUT_HEIGHT)
-            val values = FloatArray(pixels.size)
-            for (i in pixels.indices) {
-                val pixel = pixels[i]
-                val gray = 0.299f * Color.red(pixel) +
-                    0.587f * Color.green(pixel) +
-                    0.114f * Color.blue(pixel)
-                values[i] = gray / 255f
-            }
+            val values = CharacterImagePreprocessor.toNormalizedGrayscale(
+                pixels,
+                INPUT_WIDTH,
+                INPUT_HEIGHT
+            )
 
             OnnxTensor.createTensor(
                 environment,
