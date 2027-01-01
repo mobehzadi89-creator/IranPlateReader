@@ -31,12 +31,17 @@ def _safe_member(name: str) -> str:
 def _find_image(zf: zipfile.ZipFile, xml_member: str, filename: str) -> str:
     filename = _safe_member(filename)
     members = [i.filename for i in zf.infolist() if not i.is_dir()]
-    by_casefold = {m.casefold(): m for m in members}
+    by_casefold: dict[str, list[str]] = {}
+    for member in members:
+        by_casefold.setdefault(member.casefold(), []).append(member)
     same_dir = str(PurePosixPath(xml_member).parent / filename)
     if same_dir in members:
         return same_dir
-    if same_dir.casefold() in by_casefold:
-        return by_casefold[same_dir.casefold()]
+    same_dir_matches = by_casefold.get(same_dir.casefold(), [])
+    if len(same_dir_matches) == 1:
+        return same_dir_matches[0]
+    if len(same_dir_matches) > 1:
+        raise ValueError("image path is ambiguous by case-insensitive match")
 
     wanted_name = PurePosixPath(filename).name.casefold()
     basename_matches = [m for m in members if PurePosixPath(m).name.casefold() == wanted_name]
