@@ -43,7 +43,7 @@ jobs:
       - name: Train and evaluate character classifier
         run: |
           python tools/train_iranis_character_classifier.py /tmp/iranis-data \
-            --output /tmp/iranis-character-cnn.pt --epochs "${{ inputs.epochs }}" --batch-size 128
+            --output /tmp/iranis-character-cnn.pt --epochs "${{ inputs.epochs || '12' }}" --batch-size 128
       - name: Upload model and evaluation report
         uses: actions/upload-artifact@v4
         with:
