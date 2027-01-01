@@ -29,6 +29,8 @@ def main() -> int:
                         help="Fractional padding around the annotated box (default: 0.04)")
     parser.add_argument("--include-partial-review", action="store_true",
                         help="Also export seven-character partial_review records; keep them out of full-plate training.")
+    parser.add_argument("--allow-unreviewed-candidates", action="store_true",
+                        help="Allow experimental export of records marked review_required; never use these as verified training labels.")
     args = parser.parse_args()
 
     if not 0 <= args.padding <= 0.5:
@@ -52,6 +54,8 @@ def main() -> int:
                 x, y, width, height = item["bbox"]
                 label = item["plate_text"]
                 split = item["split"]
+                if item.get("review_required") is True and not args.allow_unreviewed_candidates:
+                    raise ValueError("record requires manual visual review before export")
                 annotation_status = item.get("annotation_status")
                 if annotation_status == "partial_review" and not args.include_partial_review:
                     skipped_partial += 1
@@ -104,6 +108,8 @@ def main() -> int:
         return 1
     print(f"Exported {exported} Iranian plate crop(s) into {args.output}.")
     print(f"Skipped {skipped_partial} partial_review record(s).")
+    if args.allow_unreviewed_candidates:
+        print("WARNING: unreviewed candidate annotations were explicitly allowed; do not treat them as verified labels.")
     print("Review every crop and transcription before using them for model training.")
     return 0
 
