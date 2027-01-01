@@ -21,6 +21,8 @@ data class PixelCropBounds(
  * It is clipped to the image edges, so the result is always a valid in-image crop.
  */
 object PlateCropGeometry {
+    private const val EDGE_EPSILON = 1e-5
+
     fun toPixelBounds(
         box: NormalizedPlateBox,
         imageWidth: Int,
@@ -34,10 +36,21 @@ object PlateCropGeometry {
 
         val padX = box.width * paddingFraction
         val padY = box.height * paddingFraction
-        val left = floor((box.left - padX).coerceAtLeast(0f) * imageWidth).toInt()
-        val top = floor((box.top - padY).coerceAtLeast(0f) * imageHeight).toInt()
-        val right = ceil((box.right + padX).coerceAtMost(1f) * imageWidth).toInt()
-        val bottom = ceil((box.bottom + padY).coerceAtMost(1f) * imageHeight).toInt()
+        // Normalized Float arithmetic can produce values such as 24.0000003
+        // for an intended pixel edge of 24. Snap tiny representation noise
+        // before floor/ceil so crops do not gain accidental extra pixels.
+        val left = floor(
+            (box.left - padX).coerceAtLeast(0f).toDouble() * imageWidth + EDGE_EPSILON
+        ).toInt()
+        val top = floor(
+            (box.top - padY).coerceAtLeast(0f).toDouble() * imageHeight + EDGE_EPSILON
+        ).toInt()
+        val right = ceil(
+            (box.right + padX).coerceAtMost(1f).toDouble() * imageWidth - EDGE_EPSILON
+        ).toInt()
+        val bottom = ceil(
+            (box.bottom + padY).coerceAtMost(1f).toDouble() * imageHeight - EDGE_EPSILON
+        ).toInt()
 
         return PixelCropBounds(
             left = left.coerceIn(0, imageWidth - 1),
