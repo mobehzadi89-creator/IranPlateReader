@@ -7,6 +7,7 @@ on:
       - ".github/workflows/inspect-ir-lpr.yml"
       - "tools/inspect_ir_lpr_archive.py"
       - "tools/convert_ir_lpr_xml_to_manifest.py"
+      - "tools/create_ir_lpr_visual_review.py"
   workflow_dispatch:
 
 permissions:
@@ -60,7 +61,8 @@ jobs:
               archive.extractall("ir-lpr-extracted")
           PY
           python tools/convert_ir_lpr_xml_to_manifest.py ir-lpr-extracted --output ir-lpr-candidate-manifest.jsonl
-          # The manifest contains real plate transcriptions. Never upload or print it.
+          # Render only a small visual QA sheet; do not publish the manifest.
+          python tools/create_ir_lpr_visual_review.py ir-lpr-extracted --output ir-lpr-visual-review.jpg
           rm -f ir-lpr-candidate-manifest.jsonl
 
       - name: Upload privacy-safe dataset reports only
@@ -70,5 +72,6 @@ jobs:
           path: |
             ir-lpr-archive-report.json
             ir-lpr-candidate-manifest.jsonl.report.json
+            ir-lpr-visual-review.jpg
           if-no-files-found: error
           retention-days: 7
