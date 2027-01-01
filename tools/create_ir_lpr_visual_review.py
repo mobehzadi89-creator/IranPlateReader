@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Create a small, privacy-conscious visual QA sheet from IR-LPR XML samples."""
+from __future__ import annotations
+
+import argparse
+import random
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+
+def image_for(xml_path: Path) -> Path:
+    root = ET.parse(xml_path).getroot()
+    name = (root.findtext("filename") or "").strip()
+    if name:
+        candidate = xml_path.parent / name
+        if candidate.is_file():
+            return candidate
+    candidate = xml_path.with_suffix(".jpg")
+    if candidate.is_file():
+        return candidate
+    raise ValueError("image missing")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dataset_root", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--seed", type=int, default=626)
+    parser.add_argument("--per-group", type=int, default=6)
+    args = parser.parse_args()
+    rng = random.Random(args.seed)
+    groups: dict[str, list[Path]] = {"8 objects": [], "7 objects": [], "other counts": [], "special labels": []}
+
+    for path in sorted(args.dataset_root.rglob("*.xml")):
+        try:
+            root = ET.parse(path).getroot()
+            objects = root.findall(".//object")
+            labels = [(obj.findtext("name") or "").strip() for obj in objects]
+            if any(len(label) > 1 for label in labels):
+                groups["special labels"].append(path)
+            elif len(objects) == 8:
+                groups["8 objects"].append(path)
+            elif len(objects) == 7:
+                groups["7 objects"].append(path)
+            else:
+                groups["other counts"].append(path)
+        except Exception:
+            continue
+
+    selected: list[tuple[str, Path]] = []
+    for name, paths in groups.items():
+        rng.shuffle(paths)
+        selected.extend((name, path) for path in paths[: args.per_group])
+
+    cell_w, cell_h = 440, 190
+    cols = 3
+    rows = (len(selected) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * cell_w, max(1, rows) * cell_h), "white")
+    draw = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 15)
+    except OSError:
+        font = ImageFont.load_default()
+
+    for idx, (group, xml_path) in enumerate(selected):
+        x0 = (idx % cols) * cell_w
+        y0 = (idx // cols) * cell_h
+        draw.text((x0 + 8, y0 + 5), group, fill="black", font=font)
+        try:
+            root = ET.parse(xml_path).getroot()
+            image_path = image_for(xml_path)
+            with Image.open(image_path) as source:
+                image = source.convert("RGB")
+            objects = root.findall(".//object")
+            boxes = []
+            for obj in objects:
+                box = obj.find("bndbox")
+                if box is None:
+                    continue
+                x1, y1, x2, y2 = [int(float(box.findtext(k))) for k in ("xmin", "ymin", "xmax", "ymax")]
+                boxes.append(((x1 + x2) / 2, x1, y1, x2, y2))
+            boxes.sort(key=lambda item: item[0])
+            if boxes:
+                left = max(0, min(b[1] for b in boxes) - 8)
+                top = max(0, min(b[2] for b in boxes) - 8)
+                right = min(image.width, max(b[3] for b in boxes) + 8)
+                bottom = min(image.height, max(b[4] for b in boxes) + 8)
+                image = image.crop((left, top, right, bottom))
+                qa = ImageDraw.Draw(image)
+                for n, (_, bx1, by1, bx2, by2) in enumerate(boxes, 1):
+                    qa.rectangle((bx1-left, by1-top, bx2-left, by2-top), outline="red", width=2)
+                    qa.text((bx1-left, by1-top), str(n), fill="yellow", stroke_width=1, stroke_fill="black")
+            image.thumbnail((cell_w - 16, cell_h - 36))
+            sheet.paste(image, (x0 + 8, y0 + 28))
+        except Exception as exc:
+            draw.text((x0 + 8, y0 + 30), f"Could not render sample: {type(exc).__name__}", fill="red", font=font)
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(args.output, quality=90)
+    print(f"Rendered {len(selected)} visual QA samples across {len(groups)} groups.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
