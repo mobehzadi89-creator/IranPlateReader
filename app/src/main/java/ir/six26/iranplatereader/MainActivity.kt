@@ -135,20 +135,27 @@ class MainActivity : AppCompatActivity() {
                     val input = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
                     recognizer.process(input)
                         .addOnSuccessListener { result ->
-                            val recognition = plateRecognizer.analyzeOcrText(result.text)
-                            val normalized = recognition.normalizedText
-                            val plates = recognition.candidates
-                            val stablePlate = plateStabilizer.addFrame(plates)
-                            runOnUiThread {
-                                if (activityDestroyed) return@runOnUiThread
-                                resultView.text = when {
-                                    stablePlate != null ->
-                                        "پلاک احتمالی در چند فریم تکرار شد:\\n$stablePlate\\n\\nموتور فعلی آزمایشی است و حروف فارسی را مستقیماً تشخیص نمی‌دهد؛ نتیجه را دستی بررسی کنید."
-                                    plates.isNotEmpty() ->
-                                        "پلاک احتمالی دیده شد؛ در حال بررسی چند فریم…"
-                                    normalized.isNotBlank() ->
-                                        "متن در تصویر دیده شد، اما هنوز موتور اختصاصی خواندن حروف پلاک ایرانی نصب نشده است.\\n\\nفقط پلاک‌های ایران هدف این برنامه هستند؛ متن لاتین به‌عنوان شماره پلاک نمایش داده نمی‌شود."
-                                    else -> "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
+                            try {
+                                val recognition = plateRecognizer.analyzeOcrText(result.text)
+                                val normalized = recognition.normalizedText
+                                val plates = recognition.candidates
+                                val stablePlate = plateStabilizer.addFrame(plates)
+                                runOnUiThread {
+                                    if (activityDestroyed) return@runOnUiThread
+                                    resultView.text = when {
+                                        stablePlate != null ->
+                                            "پلاک احتمالی در چند فریم تکرار شد:\\n$stablePlate\\n\\nموتور فعلی آزمایشی است و حروف فارسی را مستقیماً تشخیص نمی‌دهد؛ نتیجه را دستی بررسی کنید."
+                                        plates.isNotEmpty() ->
+                                            "پلاک احتمالی دیده شد؛ در حال بررسی چند فریم…"
+                                        normalized.isNotBlank() ->
+                                            "متن در تصویر دیده شد، اما هنوز موتور اختصاصی خواندن حروف پلاک ایرانی نصب نشده است.\\n\\nفقط پلاک‌های ایران هدف این برنامه هستند؛ متن لاتین به‌عنوان شماره پلاک نمایش داده نمی‌شود."
+                                        else -> "دوربین فعال است؛ پلاک را مقابل دوربین بگیرید."
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                runOnUiThread {
+                                    if (activityDestroyed) return@runOnUiThread
+                                    resultView.text = "خطا در تحلیل متن تصویر: ${error.localizedMessage ?: "خطای ناشناخته"}"
                                 }
                             }
                         }
