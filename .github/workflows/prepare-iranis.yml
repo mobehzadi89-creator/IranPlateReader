@@ -42,7 +42,7 @@ jobs:
           Path('iranis-preparation-report.json').write_text(
               json.dumps({'classes': len(report['classes']), 'images': total,
                           'class_counts': {k: v['images'] for k, v in report['classes'].items()},
-                          'mapping_verified': True}, ensure_ascii=False, indent=2) + '\\n',
+                          'mapping_verified': True}, ensure_ascii=False, indent=2) + '\n',
               encoding='utf-8')
           print('Verified classes:', len(report['classes']), 'images:', total)
           PY
