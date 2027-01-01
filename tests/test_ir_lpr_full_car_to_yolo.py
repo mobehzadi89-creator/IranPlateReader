@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from tools.convert_ir_lpr_full_car_to_yolo import convert_archive
+from tools.convert_ir_lpr_full_car_to_yolo import _find_image, convert_archive
 
 
 def jpeg_bytes(width=100, height=50):
@@ -33,6 +33,28 @@ class FullCarConverterTests(unittest.TestCase):
             self.assertEqual(report["plate_boxes_exported"], 1)
             label = next((output / "labels/train").glob("*.txt")).read_text()
             self.assertEqual(label.strip(), "0 0.30000000 0.40000000 0.40000000 0.40000000")
+
+
+    def test_resolves_unique_image_by_case_insensitive_basename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "names.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("Photos/Vehicle_01.JPG", jpeg_bytes())
+            with zipfile.ZipFile(archive) as zf:
+                self.assertEqual(
+                    "Photos/Vehicle_01.JPG",
+                    _find_image(zf, "Annotations/vehicle.xml", "missing/path/vehicle_01.jpg"),
+                )
+
+    def test_rejects_ambiguous_image_basename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "ambiguous.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("front/car.jpg", jpeg_bytes())
+                zf.writestr("rear/car.jpg", jpeg_bytes())
+            with zipfile.ZipFile(archive) as zf:
+                with self.assertRaisesRegex(ValueError, "basename is ambiguous"):
+                    _find_image(zf, "annotations/car.xml", "car.jpg")
 
     def test_rejects_out_of_bounds_plate_box(self):
         with tempfile.TemporaryDirectory() as tmp:
