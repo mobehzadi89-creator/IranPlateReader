@@ -19,6 +19,9 @@ class IranianDatasetReportTests(unittest.TestCase):
         self.assertEqual(report["by_plate_type"]["taxi"], 1)
         self.assertIn("ج", report["characters_missing_from_train"])
         self.assertIn("ب", report["characters_missing_from_test"])
+        self.assertEqual(report["total_character_counts"]["ج"], 1)
+        self.assertEqual(report["rare_characters_below_threshold"]["ج"], 1)
+        self.assertEqual(report["rare_character_threshold"], 20)
 
     def test_rejects_unknown_plate_type(self):
         import json
