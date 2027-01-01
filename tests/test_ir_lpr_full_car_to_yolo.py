@@ -63,7 +63,7 @@ class FullCarConverterTests(unittest.TestCase):
                 zf.writestr("photos/car.JPG", jpeg_bytes())
             with zipfile.ZipFile(archive) as zf:
                 with self.assertRaisesRegex(ValueError, "path is ambiguous"):
-                    _find_image(zf, "Photos", "car.jpg")
+                    _find_image(zf, "Photos/car.xml", "car.jpg")
 
     def test_rejects_ambiguous_image_basename(self):
         with tempfile.TemporaryDirectory() as tmp:
