@@ -20,5 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install image dependency
+        run: python -m pip install pillow
       - name: Run converter tests
         run: python -m unittest tests.test_ir_lpr_full_car_to_yolo -v
