@@ -39,13 +39,13 @@ class LocalReviewPackageTests(unittest.TestCase):
                 Image.new("RGB", (40, 20), "white").save(source / name)
             manifest = root / "manifest.jsonl"
             manifest.write_text(
-                json.dumps({"image": "first.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]}) + "\\n" +
-                json.dumps({"image": "second.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]}) + "\\n",
+                json.dumps({"image": "first.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]}) + "\n" +
+                json.dumps({"image": "second.jpg", "bbox": [0.1, 0.2, 0.5, 0.3]}) + "\n",
                 encoding="utf-8")
             priority = root / "priority.jsonl"
             priority.write_text(
-                json.dumps({"image": "second.jpg", "review_priority": "high"}) + "\\n" +
-                json.dumps({"image": "first.jpg", "review_priority": "normal"}) + "\\n",
+                json.dumps({"image": "second.jpg", "review_priority": "high"}) + "\n" +
+                json.dumps({"image": "first.jpg", "review_priority": "normal"}) + "\n",
                 encoding="utf-8")
             output = root / "package"
             self.assertEqual(build_package(source, manifest, output, priority), 2)
