@@ -189,15 +189,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun focusAt(x: Float, y: Float) {
+        if (activityDestroyed || previewView.width <= 0 || previewView.height <= 0) return
+        val activeCamera = camera ?: return
         val factory = SurfaceOrientedMeteringPointFactory(
             previewView.width.toFloat(),
             previewView.height.toFloat()
         )
-        val point = factory.createPoint(x, y)
+        val point = factory.createPoint(
+            x.coerceIn(0f, previewView.width.toFloat()),
+            y.coerceIn(0f, previewView.height.toFloat())
+        )
         val action = FocusMeteringAction.Builder(point)
             .setAutoCancelDuration(3, TimeUnit.SECONDS)
             .build()
-        camera?.cameraControl?.startFocusAndMetering(action)
+        try {
+            activeCamera.cameraControl.startFocusAndMetering(action)
+        } catch (error: Exception) {
+            if (!activityDestroyed) {
+                resultView.text = "خطا در فوکوس دوربین: ${error.localizedMessage ?: "خطای ناشناخته"}"
+            }
+        }
     }
 
     override fun onDestroy() {
