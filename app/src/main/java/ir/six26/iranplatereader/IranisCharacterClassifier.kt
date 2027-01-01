@@ -63,7 +63,9 @@ class IranisCharacterClassifier(
             ).use { tensor ->
                 session.run(mapOf(INPUT_NAME to tensor)).use { result ->
                     @Suppress("UNCHECKED_CAST")
-                    val logits = result[OUTPUT_NAME].value as Array<FloatArray>
+                    val logits = result.get(OUTPUT_NAME).orElseThrow {
+                        IllegalStateException("Model output '$OUTPUT_NAME' was not found")
+                    }.value as Array<FloatArray>
                     val scores = logits[0]
                     require(scores.size == CLASS_NAMES.size) {
                         "Unexpected model output size: ${scores.size}"
