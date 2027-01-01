@@ -13,7 +13,7 @@ import hashlib
 import json
 import unicodedata
 import xml.etree.ElementTree as ET
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 
 from PIL import Image
@@ -97,6 +97,7 @@ def main() -> int:
     records = []
     rejected = Counter()
     class_counts = Counter()
+    split_class_counts = defaultdict(Counter)
     split_counts = Counter()
     annotation_status_counts = Counter()
     seen = set()
@@ -133,6 +134,7 @@ def main() -> int:
                 "review_required": True,
             })
             class_counts.update(label)
+            split_class_counts[split].update(label)
             split_counts[split] += 1
         except Exception as exc:
             rejected[str(exc)] += 1
@@ -150,6 +152,10 @@ def main() -> int:
         "annotation_status_counts": dict(sorted(annotation_status_counts.items())),
         "character_class_count": len(class_counts),
         "character_frequencies": dict(sorted(class_counts.items())),
+        "character_frequencies_by_split": {
+            split: dict(sorted(split_class_counts[split].items()))
+            for split in ("train", "validation", "test")
+        },
         "rare_character_threshold": 20,
         "rare_characters": dict(sorted(
             (char, count) for char, count in class_counts.items() if count < 20
