@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var resultView: TextView
     private var camera: Camera? = null
     private var cameraProvider: ProcessCameraProvider? = null
+    @Volatile private var activityDestroyed = false
     private lateinit var torchButton: Button
     private var torchEnabled = false
     private val cameraExecutor = Executors.newSingleThreadExecutor()
@@ -96,6 +97,7 @@ class MainActivity : AppCompatActivity() {
     private fun startCamera() {
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
+            if (activityDestroyed) return@addListener
             val provider = providerFuture.get()
             cameraProvider = provider
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
@@ -126,6 +128,7 @@ class MainActivity : AppCompatActivity() {
                             val plates = recognition.candidates
                             val stablePlate = plateStabilizer.addFrame(plates)
                             runOnUiThread {
+                                if (activityDestroyed) return@runOnUiThread
                                 resultView.text = when {
                                     stablePlate != null ->
                                         "پلاک احتمالی در چند فریم تکرار شد:\\n$stablePlate\\n\\nموتور فعلی آزمایشی است و حروف فارسی را مستقیماً تشخیص نمی‌دهد؛ نتیجه را دستی بررسی کنید."
@@ -139,6 +142,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         .addOnFailureListener { error ->
                             runOnUiThread {
+                                if (activityDestroyed) return@runOnUiThread
                                 resultView.text = "خطا در خواندن تصویر: ${error.localizedMessage ?: "خطای ناشناخته"}"
                             }
                         }
@@ -152,6 +156,7 @@ class MainActivity : AppCompatActivity() {
                     processing.set(false)
                     proxy.close()
                     runOnUiThread {
+                        if (activityDestroyed) return@runOnUiThread
                         resultView.text = "خطا در آماده‌سازی تصویر: ${error.localizedMessage ?: "خطای ناشناخته"}"
                     }
                 }
@@ -184,6 +189,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        activityDestroyed = true
         // Stop camera callbacks before releasing OCR and executor resources.
         camera?.cameraControl?.enableTorch(false)
         cameraProvider?.unbindAll()
