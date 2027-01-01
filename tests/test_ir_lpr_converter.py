@@ -77,6 +77,18 @@ class IRLPRConverterTest(unittest.TestCase):
         self.assertEqual(record["annotation_status"], "partial_review")
         report = json.loads(self.output.with_suffix(".jsonl.report.json").read_text(encoding="utf-8"))
         self.assertEqual(report["annotation_status_counts"]["partial_review"], 1)
+        self.assertFalse(report["training_readiness"]["ready_for_training"])
+        self.assertFalse(report["training_readiness"]["candidate_review_complete"])
+
+    def test_report_flags_singleton_character_classes(self):
+        result = self.run_converter()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(
+            self.output.with_suffix(".jsonl.report.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(report["rare_character_threshold"], 20)
+        self.assertFalse(report["training_readiness"]["ready_for_training"])
+        self.assertIn("ب", report["rare_characters"])
 
     def test_unknown_or_multi_character_label_is_rejected(self):
         sys.path.insert(0, str(ROOT / "tools"))
