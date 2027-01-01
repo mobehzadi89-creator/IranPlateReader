@@ -24,6 +24,8 @@ class LocalReviewPackageTests(unittest.TestCase):
             self.assertTrue((output / "images/sub/plate.jpg").is_file())
             html = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn("بازبینی کادر پلاک", html)
+            self.assertIn('id="overlay"', html)
+            self.assertIn("updateBox()", html)
             self.assertIn("ir-lpr-detection-review.csv", html)
             self.assertNotIn("plate_text", html)
 
