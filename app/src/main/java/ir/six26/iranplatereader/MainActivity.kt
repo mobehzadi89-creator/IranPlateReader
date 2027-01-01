@@ -98,7 +98,14 @@ class MainActivity : AppCompatActivity() {
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
             if (activityDestroyed) return@addListener
-            val provider = providerFuture.get()
+            val provider = try {
+                providerFuture.get()
+            } catch (error: Exception) {
+                if (!activityDestroyed) {
+                    resultView.text = "خطا در آماده‌سازی دوربین: ${error.localizedMessage ?: "خطای ناشناخته"}"
+                }
+                return@addListener
+            }
             cameraProvider = provider
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analysis = ImageAnalysis.Builder()
@@ -106,11 +113,16 @@ class MainActivity : AppCompatActivity() {
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             analysis.setAnalyzer(cameraExecutor) { proxy ->
+                if (activityDestroyed) {
+                    proxy.close()
+                    return@setAnalyzer
+                }
                 val mediaImage = try {
                     proxy.image
                 } catch (error: Exception) {
                     proxy.close()
                     runOnUiThread {
+                        if (activityDestroyed) return@runOnUiThread
                         resultView.text = "خطا در دریافت فریم دوربین: ${error.localizedMessage ?: "خطای ناشناخته"}"
                     }
                     return@setAnalyzer
