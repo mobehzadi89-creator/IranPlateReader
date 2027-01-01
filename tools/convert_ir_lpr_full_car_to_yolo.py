@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import shutil
 import zipfile
 from pathlib import Path, PurePosixPath
 import xml.etree.ElementTree as ET
+from PIL import Image
 
 PLATE_LABELS = {"کل ناحیه پلاک"}
 SPLITS = {"train", "validation", "test"}
@@ -38,15 +40,13 @@ def _find_image(zf: zipfile.ZipFile, xml_member: str, filename: str) -> str:
     raise ValueError("image referenced by XML is missing or ambiguous")
 
 
-def _plate_boxes(root: ET.Element) -> tuple[int, int, list[tuple[float, float, float, float]]]:
-    size = root.find("size")
-    if size is None:
-        raise ValueError("missing image size")
+def _plate_boxes(root: ET.Element, image_data: bytes) -> tuple[int, int, list[tuple[float, float, float, float]]]:
+    # The official XML files omit <size>; obtain authoritative dimensions from the image.
     try:
-        width = int(size.findtext("width", "0"))
-        height = int(size.findtext("height", "0"))
-    except ValueError as exc:
-        raise ValueError("invalid image dimensions") from exc
+        with Image.open(io.BytesIO(image_data)) as image:
+            width, height = image.size
+    except Exception as exc:
+        raise ValueError("cannot read image dimensions") from exc
     if width <= 0 or height <= 0:
         raise ValueError("invalid image dimensions")
     boxes = []
@@ -88,11 +88,12 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
                 filename = root.findtext("filename")
                 if not filename:
                     raise ValueError("missing filename")
-                _, _, boxes = _plate_boxes(root)
+                image_member = _find_image(zf, info.filename, filename)
+                image_data = zf.read(image_member)
+                _, _, boxes = _plate_boxes(root, image_data)
                 if not boxes:
                     skipped += 1
                     continue
-                image_member = _find_image(zf, info.filename, filename)
                 source_suffix = PurePosixPath(image_member).suffix.lower()
                 if source_suffix not in {".jpg", ".jpeg", ".png"}:
                     raise ValueError("unsupported image extension")
@@ -102,8 +103,7 @@ def convert_archive(archive_path: Path, output: Path, split: str) -> dict:
                     raise ValueError("duplicate annotation identity")
                 used_names.add(stem)
                 image_target = output_images / f"{stem}{source_suffix}"
-                with zf.open(image_member) as src, image_target.open("wb") as dst:
-                    shutil.copyfileobj(src, dst)
+                image_target.write_bytes(image_data)
                 label_target = output_labels / f"{stem}.txt"
                 label_target.write_text(
                     "".join("0 " + " ".join(f"{v:.8f}" for v in box) + "\n" for box in boxes),
