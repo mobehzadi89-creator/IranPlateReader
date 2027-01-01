@@ -8,6 +8,7 @@ on:
       - "tools/inspect_ir_lpr_archive.py"
       - "tools/convert_ir_lpr_xml_to_manifest.py"
       - "tools/create_ir_lpr_visual_review.py"
+      - "tools/create_ir_lpr_detection_review_template.py"
   workflow_dispatch:
 
 permissions:
@@ -61,16 +62,18 @@ jobs:
               archive.extractall("ir-lpr-extracted")
           PY
           python tools/convert_ir_lpr_xml_to_manifest.py ir-lpr-extracted --output ir-lpr-candidate-manifest.jsonl
-          # Visual QA stays on the ephemeral runner; plate images must not be uploaded.
+          python tools/create_ir_lpr_detection_review_template.py ir-lpr-candidate-manifest.jsonl --output ir-lpr-detection-review.csv
+          # Visual QA and raw plate images stay on the ephemeral runner.
           python tools/create_ir_lpr_visual_review.py ir-lpr-extracted --output ir-lpr-visual-review.jpg
-          rm -f ir-lpr-candidate-manifest.jsonl
+          rm -f ir-lpr-candidate-manifest.jsonl ir-lpr-visual-review.jpg
 
-      - name: Upload privacy-safe dataset reports only
+      - name: Upload privacy-safe dataset reports and review template
         uses: actions/upload-artifact@v4
         with:
-          name: ir-lpr-dataset-reports
+          name: ir-lpr-dataset-review
           path: |
             ir-lpr-archive-report.json
             ir-lpr-candidate-manifest.jsonl.report.json
+            ir-lpr-detection-review.csv
           if-no-files-found: error
           retention-days: 7
