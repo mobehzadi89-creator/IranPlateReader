@@ -87,6 +87,22 @@ class IranianDatasetToolsTest(unittest.TestCase):
         self.assertNotIn("vehicle_group_id", split_records[0])
 
 
+    def test_group_split_rejects_unsafe_image_paths(self):
+        source = self.root / "unsafe.jsonl"
+        output = self.root / "split.jsonl"
+        records = [
+            {"image": "../outside.jpg", "vehicle_group_id": "vehicle-A"},
+            {"image": "/absolute/image.jpg", "vehicle_group_id": "vehicle-B"},
+        ]
+        source.write_text(
+            "".join(json.dumps(item) + "\n" for item in records),
+            encoding="utf-8",
+        )
+        result = self.run_script(SPLITTER, source, output)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("image path must be relative", result.stdout)
+        self.assertFalse(output.exists())
+
     def test_group_split_rejects_empty_manifest(self):
         source = self.root / "empty.jsonl"
         output = self.root / "split.jsonl"
