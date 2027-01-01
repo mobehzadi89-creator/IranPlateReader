@@ -30,14 +30,43 @@ def _safe_member(name: str) -> str:
 
 def _find_image(zf: zipfile.ZipFile, xml_member: str, filename: str) -> str:
     filename = _safe_member(filename)
-    members = {i.filename for i in zf.infolist() if not i.is_dir()}
+    members = [i.filename for i in zf.infolist() if not i.is_dir()]
+    by_casefold = {m.casefold(): m for m in members}
     same_dir = str(PurePosixPath(xml_member).parent / filename)
     if same_dir in members:
         return same_dir
-    basename_matches = [m for m in members if PurePosixPath(m).name == PurePosixPath(filename).name]
+    if same_dir.casefold() in by_casefold:
+        return by_casefold[same_dir.casefold()]
+
+    wanted_name = PurePosixPath(filename).name.casefold()
+    basename_matches = [m for m in members if PurePosixPath(m).name.casefold() == wanted_name]
     if len(basename_matches) == 1:
         return basename_matches[0]
-    raise ValueError("image referenced by XML is missing or ambiguous")
+    if len(basename_matches) > 1:
+        raise ValueError("image basename is ambiguous in archive")
+
+    # Some VOC exports store a path or extension in <filename> that differs
+    # from the actual archive member. Fall back to the annotation's basename
+    # without extension, but accept only a unique image file.
+    wanted_stem = PurePosixPath(filename).stem.casefold()
+    image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    stem_matches = [
+        m for m in members
+        if PurePosixPath(m).suffix.casefold() in image_suffixes
+        and PurePosixPath(m).stem.casefold() == wanted_stem
+    ]
+    if not stem_matches:
+        xml_stem = PurePosixPath(xml_member).stem.casefold()
+        stem_matches = [
+            m for m in members
+            if PurePosixPath(m).suffix.casefold() in image_suffixes
+            and PurePosixPath(m).stem.casefold() == xml_stem
+        ]
+    if len(stem_matches) == 1:
+        return stem_matches[0]
+    if len(stem_matches) > 1:
+        raise ValueError("image stem is ambiguous in archive")
+    raise ValueError("image referenced by XML is missing from archive")
 
 
 def _plate_boxes(root: ET.Element, image_data: bytes) -> tuple[int, int, list[tuple[float, float, float, float]]]:
