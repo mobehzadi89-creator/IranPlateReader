@@ -43,7 +43,7 @@ def build_package(dataset_root: Path, manifest: Path, output_dir: Path, priority
             target = image_dir.joinpath(*safe.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
-            records.append({"image": "images/" + safe.as_posix(), "bbox": bbox})
+            records.append({"image": "images/" + safe.as_posix(), "source_image": rel, "bbox": bbox})
             seen.add(rel)
     if not records:
         raise ValueError("manifest is empty")
@@ -87,12 +87,12 @@ input,select,button{font:inherit;padding:8px;max-width:100%}button{cursor:pointe
 const records = __DATA__;
 const decisions = new Map(); let index=0;
 const el=id=>document.getElementById(id);
-function updateBox(){const b=['x','y','w','h'].map(k=>Number(el(k).value));['x','y','width','height'].forEach((k,i)=>el('box').setAttribute(k,b[i]));}\nfunction show(){const r=records[index];el('photo').src=r.image;el('status').textContent=(index+1)+' از '+records.length;const d=decisions.get(r.image);el('approved').value=d?.approved??'';el('type').value=d?.plate_type??'other_iranian';el('group').value=d?.vehicle_group_id??'';['x','y','w','h'].forEach((k,i)=>el(k).value=d?.bbox?.[i]??r.bbox[i]);updateBox();}
-['x','y','w','h'].forEach(k=>el(k).addEventListener('input',updateBox));\nfunction save(){const r=records[index];decisions.set(r.image,{approved:el('approved').value,plate_type:el('type').value,vehicle_group_id:el('group').value.trim(),bbox:['x','y','w','h'].map(k=>Number(el(k).value))});}
+function updateBox(){const b=['x','y','w','h'].map(k=>Number(el(k).value));['x','y','width','height'].forEach((k,i)=>el('box').setAttribute(k,b[i]));}\nfunction show(){const r=records[index];el('photo').src=r.image;el('status').textContent=(index+1)+' از '+records.length;const d=decisions.get(r.source_image);el('approved').value=d?.approved??'';el('type').value=d?.plate_type??'other_iranian';el('group').value=d?.vehicle_group_id??'';['x','y','w','h'].forEach((k,i)=>el(k).value=d?.bbox?.[i]??r.bbox[i]);updateBox();}
+['x','y','w','h'].forEach(k=>el(k).addEventListener('input',updateBox));\nfunction save(){const r=records[index];decisions.set(r.source_image,{approved:el('approved').value,plate_type:el('type').value,vehicle_group_id:el('group').value.trim(),bbox:['x','y','w','h'].map(k=>Number(el(k).value))});}
 el('save').onclick=()=>{save();if(index<records.length-1){index++;show()}else alert('بازبینی به انتها رسید؛ CSV را دانلود کنید.')};
 el('prev').onclick=()=>{save();index=Math.max(0,index-1);show()};
 el('next').onclick=()=>{save();index=Math.min(records.length-1,index+1);show()};
-el('export').onclick=()=>{save();const cols=['image','approved','bbox_x','bbox_y','bbox_width','bbox_height','plate_type','vehicle_group_id'];const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const lines=[cols.join(',')];for(const r of records){const d=decisions.get(r.image)||{};const b=d.bbox||r.bbox;lines.push([r.image,d.approved||'',...b,d.plate_type||'other_iranian',d.vehicle_group_id||''].map(q).join(','))}const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ir-lpr-detection-review.csv';a.click();URL.revokeObjectURL(a.href)};
+el('export').onclick=()=>{save();const cols=['image','approved','bbox_x','bbox_y','bbox_width','bbox_height','plate_type','vehicle_group_id'];const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const lines=[cols.join(',')];for(const r of records){const d=decisions.get(r.image)||{};const b=d.bbox||r.bbox;lines.push([r.source_image,d.approved||'',...b,d.plate_type||'other_iranian',d.vehicle_group_id||''].map(q).join(','))}const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ir-lpr-detection-review.csv';a.click();URL.revokeObjectURL(a.href)};
 show();
 </script></html>""".replace("__DATA__", payload)
     (output_dir / "index.html").write_text(page, encoding="utf-8")
