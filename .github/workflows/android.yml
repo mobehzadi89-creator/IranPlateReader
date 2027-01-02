@@ -56,7 +56,7 @@ jobs:
         with:
           name: iranis-character-classifier
           path: /tmp/iranis-model
-          run-id: 53155397049
+          run-id: 53265387958
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install model asset
