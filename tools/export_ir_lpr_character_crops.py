@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from tools.convert_ir_lpr_xml_to_manifest import parse_annotation, choose_split
+from tools.convert_ir_lpr_xml_to_manifest import parse_annotation
 
 
 def safe_name(relative_path: str, index: int) -> str:
@@ -54,9 +54,10 @@ def main() -> int:
                     if right <= left or bottom <= top:
                         raise ValueError(f"empty character crop at index {index}")
                     crop = image.crop((left, top, right, bottom))
-                    split = choose_split("".join(item[4] for item in chars), args.seed)
+                    # Review-only crops stay unassigned until a vehicle-disjoint split is verified.
+                    split = "unassigned"
                     name = safe_name(relative, index)
-                    folder = args.output / split
+                    folder = args.output / "review"
                     folder.mkdir(parents=True, exist_ok=True)
                     crop.save(folder / f"{name}.jpg", quality=95)
                     records.append({
@@ -80,7 +81,7 @@ def main() -> int:
         "errors": errors,
         "review_required": True,
         "training_ready": False,
-        "note": "Every crop and label requires manual visual review. Splits are grouped by plate transcription, not vehicle identity.",
+        "note": "Every crop and label requires manual visual review. Crops are deliberately unassigned: vehicle-disjoint grouping is not available in these XML annotations, so they must not be used as train/validation/test data yet.",
     }
     (args.output / "character-review-report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
