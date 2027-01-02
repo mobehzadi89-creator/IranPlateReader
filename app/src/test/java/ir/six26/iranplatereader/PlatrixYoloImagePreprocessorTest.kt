@@ -26,7 +26,7 @@ class PlatrixYoloImagePreprocessorTest {
     @Test
     fun fillsLetterboxWithYoloPaddingValue() {
         val (tensor, _) = PlatrixYoloImagePreprocessor.toModelInput(
-            intArrayOf(0xffffffff.toInt()), 1, 1
+            intArrayOf(0xffffffff.toInt(), 0xffffffff.toInt()), 2, 1
         )
         val plane = 640 * 640
         assertEquals(114f / 255f, tensor[0], 0.0001f)
