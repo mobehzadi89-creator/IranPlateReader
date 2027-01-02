@@ -53,6 +53,7 @@ class CharacterCropExportTests(unittest.TestCase):
             report = json.loads((output / "character-review-report.json").read_text(encoding="utf-8"))
             self.assertEqual(len(rows), 8)
             self.assertTrue(all(row["review_required"] for row in rows))
+            self.assertTrue(all(row["split"] == "unassigned" for row in rows))
             self.assertEqual({row["label"] for row in rows}, set(labels))
             self.assertTrue(all((output / row["image"]).is_file() for row in rows))
             self.assertFalse(report["training_ready"])
