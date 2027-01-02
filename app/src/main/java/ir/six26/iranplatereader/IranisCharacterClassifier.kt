@@ -58,15 +58,15 @@ class IranisCharacterClassifier(
                 longArrayOf(1, 1, INPUT_HEIGHT.toLong(), INPUT_WIDTH.toLong())
             ).use { tensor ->
                 session.run(mapOf(INPUT_NAME to tensor)).use { result ->
-                    @Suppress("UNCHECKED_CAST")
-                    val logits = result.get(OUTPUT_NAME).orElseThrow {
+                    val output = result.get(OUTPUT_NAME).orElseThrow {
                         IllegalStateException("Model output '$OUTPUT_NAME' was not found")
-                    }.value as Array<FloatArray>
-                    require(logits.size == 1) {
-                        "Unexpected model batch size: ${logits.size}; expected 1"
-                    }
+                    }.value
+                    val logits = CharacterModelOutput.singleBatchLogits(
+                        output,
+                        CLASS_NAMES.size
+                    )
                     return CharacterScoreDecoder.decode(
-                        logits[0],
+                        logits,
                         CLASS_NAMES,
                         CLASS_TO_LABEL
                     )
