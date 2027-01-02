@@ -11,7 +11,7 @@ import java.nio.FloatBuffer
  * Owns the two Platrix ONNX sessions. Models are loaded from app assets.
  * Not wired into CameraX yet; callers must supply correctly preprocessed tensors.
  */
-class PlatrixOnnxInferenceEngine(assets: AssetManager) : AutoCloseable {
+data class PlatrixRecognizedPlate(val box: PlatrixPlateBox, val text: String)\n\nclass PlatrixOnnxInferenceEngine(assets: AssetManager) : AutoCloseable {
     private val environment = OrtEnvironment.getEnvironment()
     private val detectorSession: OrtSession
     private val readerSession: OrtSession
@@ -81,6 +81,64 @@ class PlatrixOnnxInferenceEngine(assets: AssetManager) : AutoCloseable {
     fun readPlate(input: FloatArray): String =
         PlatrixCtcModelContract.decode(read(input))
 
+    /** Full-frame detector pass with source-coordinate boxes. */
+    fun detectPlates(
+        argbPixels: IntArray,
+        width: Int,
+        height: Int,
+        confidenceThreshold: Float = 0.5f,
+        iouThreshold: Float = 0.45f
+    ): List<PlatrixPlateBox> {
+        val (tensor, transform) = PlatrixYoloImagePreprocessor.toModelInput(argbPixels, width, height)
+        val output = detect(tensor)
+        return PlatrixYoloOutputDecoder.decode(
+            channelMajorOutput = output,
+            candidateCount = YOLO_CANDIDATE_COUNT,
+            sourceWidth = width,
+            sourceHeight = height,
+            scale = transform.scale,
+            padX = transform.padX,
+            padY = transform.padY,
+            confidenceThreshold = confidenceThreshold,
+            iouThreshold = iouThreshold
+        )
+    }
+
+    /** Crops one detector box, applies the CRNN train/serve preprocessing, and reads it. */
+    fun readPlate(
+        argbPixels: IntArray,
+        sourceWidth: Int,
+        sourceHeight: Int,
+        box: PlatrixPlateBox
+    ): String {
+        require(argbPixels.size.toLong() == sourceWidth.toLong() * sourceHeight.toLong())
+        val left = box.left.toInt().coerceIn(0, sourceWidth - 1)
+        val top = box.top.toInt().coerceIn(0, sourceHeight - 1)
+        val right = kotlin.math.ceil(box.right.toDouble()).toInt().coerceIn(left + 1, sourceWidth)
+        val bottom = kotlin.math.ceil(box.bottom.toDouble()).toInt().coerceIn(top + 1, sourceHeight)
+        val cropWidth = right - left
+        val cropHeight = bottom - top
+        val crop = IntArray(cropWidth * cropHeight)
+        for (y in 0 until cropHeight) {
+            System.arraycopy(argbPixels, (top + y) * sourceWidth + left, crop, y * cropWidth, cropWidth)
+        }
+        val input = PlatrixCrnnImagePreprocessor.toModelInput(crop, cropWidth, cropHeight)
+        return readPlate(input)
+    }
+
+    /** Two-stage inference for a single frame; camera integration remains separate. */
+    fun recognize(
+        argbPixels: IntArray,
+        width: Int,
+        height: Int,
+        confidenceThreshold: Float = 0.5f,
+        iouThreshold: Float = 0.45f
+    ): List<PlatrixRecognizedPlate> {
+        return detectPlates(argbPixels, width, height, confidenceThreshold, iouThreshold).map { box ->
+            PlatrixRecognizedPlate(box, readPlate(argbPixels, width, height, box))
+        }
+    }
+
     private fun <T> runSingleOutput(
         session: OrtSession,
         inputName: String,
@@ -112,6 +170,6 @@ class PlatrixOnnxInferenceEngine(assets: AssetManager) : AutoCloseable {
     companion object {
         private const val DETECTOR_ASSET = "plate_yolo.onnx"
         private const val READER_ASSET = "ocr_crnn.onnx"
-        private const val YOLO_SIZE = 640
+        private const val YOLO_SIZE = 640\n        private const val YOLO_CANDIDATE_COUNT = 8400
     }
 }
