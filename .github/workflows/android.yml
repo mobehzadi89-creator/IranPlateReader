@@ -65,6 +65,23 @@ jobs:
           test -s /tmp/iranis-model/iranis-character-cnn.onnx
           cp /tmp/iranis-model/iranis-character-cnn.onnx app/src/main/assets/iranis-character-cnn.onnx
 
+      - name: Download Platrix detector and CRNN models
+        uses: actions/download-artifact@v4
+        with:
+          name: external-iranian-plate-onnx-candidate
+          path: /tmp/platrix-models
+          run-id: 53265871464
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Platrix model assets
+        run: |
+          test -s /tmp/platrix-models/plate_yolo.onnx
+          test -s /tmp/platrix-models/ocr_crnn.onnx
+          test -s /tmp/platrix-models/ocr_crnn.labels.json
+          cp /tmp/platrix-models/plate_yolo.onnx app/src/main/assets/plate_yolo.onnx
+          cp /tmp/platrix-models/ocr_crnn.onnx app/src/main/assets/ocr_crnn.onnx
+          cp /tmp/platrix-models/ocr_crnn.labels.json app/src/main/assets/ocr_crnn.labels.json
+
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
