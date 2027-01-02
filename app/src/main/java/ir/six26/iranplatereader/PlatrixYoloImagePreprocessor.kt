@@ -1,5 +1,7 @@
 package ir.six26.iranplatereader
 
+import kotlin.math.roundToInt
+
 data class PlatrixLetterboxTransform(
     val scale: Float,
     val padX: Float,
@@ -25,12 +27,12 @@ object PlatrixYoloImagePreprocessor {
         }
 
         val scale = minOf(INPUT_SIZE.toFloat() / sourceWidth, INPUT_SIZE.toFloat() / sourceHeight)
-        val resizedWidth = (sourceWidth * scale).toInt().coerceIn(1, INPUT_SIZE)
-        val resizedHeight = (sourceHeight * scale).toInt().coerceIn(1, INPUT_SIZE)
-        val padX = (INPUT_SIZE - resizedWidth) / 2f
-        val padY = (INPUT_SIZE - resizedHeight) / 2f
-        val left = ((INPUT_SIZE - resizedWidth) / 2)
-        val top = ((INPUT_SIZE - resizedHeight) / 2)
+        val resizedWidth = (sourceWidth * scale).roundToInt().coerceIn(1, INPUT_SIZE)
+        val resizedHeight = (sourceHeight * scale).roundToInt().coerceIn(1, INPUT_SIZE)
+        val padX = kotlin.math.round((INPUT_SIZE - resizedWidth) / 2f - 0.1f)
+        val padY = kotlin.math.round((INPUT_SIZE - resizedHeight) / 2f - 0.1f)
+        val left = padX.toInt()
+        val top = padY.toInt()
         val planeSize = INPUT_SIZE * INPUT_SIZE
         val tensor = FloatArray(planeSize * 3) { PAD_VALUE / 255f }
 
