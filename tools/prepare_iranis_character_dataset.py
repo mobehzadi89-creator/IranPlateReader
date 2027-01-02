@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, hashlib, json, zipfile, io
 from pathlib import Path, PurePosixPath
+from PIL import Image
 try:
     from tools.iranis_character_classes import IRANIS_CLASS_TO_LABEL, validate_iranis_class_dirs
 except ModuleNotFoundError:  # direct execution: python tools/prepare_iranis_character_dataset.py
