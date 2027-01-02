@@ -35,6 +35,15 @@ class PlatrixYoloImagePreprocessorTest {
     }
 
     @Test
+    fun usesIntegerTopPaddingForOddLetterboxRemainder() {
+        val pixels = IntArray(640 * 479) { 0xff000000.toInt() }
+        val (_, transform) = PlatrixYoloImagePreprocessor.toModelInput(pixels, 640, 479)
+        assertEquals(80f, transform.padY, 0f)
+        assertEquals(640, transform.resizedWidth)
+        assertEquals(479, transform.resizedHeight)
+    }
+
+    @Test
     fun rejectsInvalidInput() {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             PlatrixYoloImagePreprocessor.toModelInput(intArrayOf(), 0, 1)
