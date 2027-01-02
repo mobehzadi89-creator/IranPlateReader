@@ -11,7 +11,9 @@ import java.nio.FloatBuffer
  * Owns the two Platrix ONNX sessions. Models are loaded from app assets.
  * Not wired into CameraX yet; callers must supply correctly preprocessed tensors.
  */
-data class PlatrixRecognizedPlate(val box: PlatrixPlateBox, val text: String)\n\nclass PlatrixOnnxInferenceEngine(assets: AssetManager) : AutoCloseable {
+data class PlatrixRecognizedPlate(val box: PlatrixPlateBox, val text: String)
+
+class PlatrixOnnxInferenceEngine(assets: AssetManager) : AutoCloseable {
     private val environment = OrtEnvironment.getEnvironment()
     private val detectorSession: OrtSession
     private val readerSession: OrtSession
@@ -170,6 +172,7 @@ data class PlatrixRecognizedPlate(val box: PlatrixPlateBox, val text: String)\n\
     companion object {
         private const val DETECTOR_ASSET = "plate_yolo.onnx"
         private const val READER_ASSET = "ocr_crnn.onnx"
-        private const val YOLO_SIZE = 640\n        private const val YOLO_CANDIDATE_COUNT = 8400
+        private const val YOLO_SIZE = 640
+        private const val YOLO_CANDIDATE_COUNT = 8400
     }
 }
