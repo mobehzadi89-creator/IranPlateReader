@@ -72,10 +72,14 @@ def main() -> None:
     root.mkdir(exist_ok=True)
     hashes = {name: download(name, root / name) for name in FILES}
     labels_raw = json.loads((root / "ocr_crnn.labels.json").read_text(encoding="utf-8"))
-    if isinstance(labels_raw, dict):
-        labels = list(labels_raw.values())
-    elif isinstance(labels_raw, list):
+    if isinstance(labels_raw, list):
         labels = labels_raw
+    elif isinstance(labels_raw, dict) and isinstance(labels_raw.get("class_names"), list):
+        labels = labels_raw["class_names"]
+    elif isinstance(labels_raw, dict) and isinstance(labels_raw.get("labels"), list):
+        labels = labels_raw["labels"]
+    elif isinstance(labels_raw, dict) and all(str(key).isdigit() for key in labels_raw):
+        labels = [labels_raw[key] for key in sorted(labels_raw, key=lambda item: int(item))]
     else:
         raise RuntimeError("Unrecognized OCR labels JSON format")
     if len(labels) < 20:
