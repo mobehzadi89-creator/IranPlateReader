@@ -61,7 +61,7 @@ def main() -> int:
                     folder.mkdir(parents=True, exist_ok=True)
                     crop.save(folder / f"{name}.jpg", quality=95)
                     records.append({
-                        "image": f"{split}/{name}.jpg",
+                        "image": f"review/{name}.jpg",
                         "source_image": relative,
                         "character_index": index,
                         "label": label,
