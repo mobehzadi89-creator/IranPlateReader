@@ -25,7 +25,8 @@ def download(name: str, target: Path) -> str:
         while chunk := response.read(1024 * 1024):
             output.write(chunk)
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    if target.stat().st_size < 1024:
+    minimum_size = 1024 if name.endswith(".onnx") else 16
+    if target.stat().st_size < minimum_size:
         raise RuntimeError(f"{name}: downloaded file is unexpectedly small")
     return digest
 
