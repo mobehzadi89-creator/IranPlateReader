@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install image validation dependency
+        run: python -m pip install --upgrade Pillow
       - name: Download public Iranis archive
         run: |
           curl -L --fail --retry 3 --retry-delay 5 \
