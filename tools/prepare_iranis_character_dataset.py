@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Safely extract the official Iranis character archive into mapped class folders."""
 from __future__ import annotations
-import argparse, hashlib, json, zipfile
+import argparse, hashlib, json, zipfile, io
 from pathlib import Path, PurePosixPath
 try:
     from tools.iranis_character_classes import IRANIS_CLASS_TO_LABEL, validate_iranis_class_dirs
@@ -36,7 +36,16 @@ def prepare(archive_path: Path, output: Path):
                 target = target_dir / f"{digest}.jpg"
                 if target.exists():
                     raise ValueError(f"Filename collision in class {class_name}")
-                target.write_bytes(zf.read(info))
+                raw = zf.read(info)
+                try:
+                    with Image.open(io.BytesIO(raw)) as source:
+                        source.load()
+                        normalized = source.convert("RGB")
+                except Exception as exc:
+                    raise ValueError(
+                        f"Invalid image in class {class_name}: {info.filename}: {exc}"
+                    ) from exc
+                normalized.save(target, format="JPEG", quality=95, optimize=True)
             summary[class_name] = {"label": IRANIS_CLASS_TO_LABEL[class_name], "images": len(members)}
         (output / "labels.json").write_text(
             json.dumps({"class_to_label": IRANIS_CLASS_TO_LABEL, "classes": summary},
